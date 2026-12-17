@@ -28,7 +28,18 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 .g{background:rgba(10,22,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px}
 </style>
 <nav id="tabs" role="tablist"><button data-t="race" role="tab">レース</button><button data-t="roster" role="tab">ウマ娘</button><button data-t="entry" role="tab">出走表</button><button data-t="param" role="tab">調整</button><button data-t="help" role="tab">遊び方</button></nav>
-<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#123">3Dを読み込み中…</div>
+<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#123"><div id="loadmsg" style="max-width:340px;padding:20px;text-align:center;line-height:1.7">3Dを読み込み中…</div></div>
+<script>
+/* 3Dの部品が読めない・3D表示が使えないときに、読み込み中のまま止まらないよう案内を出す */
+(function(){
+  var timer=0;
+  function msg(html){var el=document.getElementById('loadmsg');if(!el)return;el.innerHTML=html+'<br><button class="m" type="button" style="margin-top:14px" onclick="location.reload()">再読み込み</button>'}
+  function fail(){if(!document.getElementById('load'))return;clearTimeout(timer);
+    msg('3Dの部品を読み込めませんでした。<br>通信できる状態か確かめて、もう一度開いてください。学校や会社のネットでは読み込めないことがあります。<br>何度やっても表示されないときは、この端末やブラウザでは3D表示が使えない可能性があります。')}
+  window.addEventListener('error',function(){if(document.getElementById('load'))fail()},true);
+  timer=setTimeout(function(){if(document.getElementById('load'))msg('3Dの部品の読み込みに時間がかかっています。<br>このまま待つか、通信できる状態か確かめて再読み込みしてください。')},20000);
+})();
+</script>
 
 <style>
 #v_race{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -217,7 +228,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
-<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)</li>
+<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
 <li><strong>景色</strong>:昼・夕焼け</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
@@ -226,7 +237,8 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li><strong>スタート</strong>:発走。走っている間は一時停止・再開に変わります</li>
 <li><strong>リセット</strong>:ゲートに戻ります</li>
-<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます</li>
+<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
+<li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
 <li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります</li>
 </ul>
@@ -300,7 +312,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <dl class="qa">
 <dt>登録した子が消えた/別の端末にいない</dt><dd>データは使っているブラウザごとに保存されます。別の端末やブラウザに移すときは、設定文で書き出して、移した先で登録してください。</dd>
 <dt>コピーボタンでコピーできない</dt><dd>アプリによっては自動コピーが許可されていません。画面に出た設定文を指で選んでコピーしてください。</dd>
-<dt>3Dが表示されない</dt><dd>3Dの部品をネットから読み込むので、通信できる状態で開き直してください。</dd>
+<dt>3Dが表示されない/「3Dの部品を読み込めませんでした」と出る</dt><dd>3Dの部品をネットから読み込むので、通信できる状態か確かめて「再読み込み」を選択してください。学校や会社のネットでは読み込めないことがあります。何度やっても表示されないときは、別のブラウザ(ChromeやSafariなど)で開いてみてください。</dd>
 <dt>レースが重い</dt><dd>人数を減らすか、俯瞰以外のカメラにすると軽くなることがあります。</dd>
 </dl>
 <button class="m" data-go="race" style="width:100%;margin-top:24px">レースへ</button>
@@ -430,7 +442,13 @@ function board2(txt,bg,fg,w=256,h=128,font=64){const c=document.createElement('c
  x.fillStyle=bg;x.beginPath();x.roundRect(4,4,w-8,h-8,22);x.fill();x.fillStyle=fg;x.font=`800 ${font}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
  let t=txt;while(x.measureText(t).width>w-24&&t.length>2)t=t.slice(0,-2)+'…';x.fillText(t,w/2,h/2+2);
  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx}
-for(let m=200;m<2000;m+=200){pos(FIN-m/M,-2.4,tmp);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:board2(String(m),m%400?'#ffffff':'#e0302a',m%400?'#e0302a':'#ffffff')}));sp.position.set(tmp.x,2.6,tmp.z);sp.scale.set(3.2,1.6,1);scene.add(sp)}
+const boardTex=m=>board2(String(m),m%400?'#ffffff':'#e0302a',m%400?'#e0302a':'#ffffff');
+const BOARDS=[];
+for(let m=200;m<2000;m+=200){pos(FIN-m/M,-2.4,tmp);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:boardTex(m)}));sp.position.set(tmp.x,2.6,tmp.z);sp.scale.set(3.2,1.6,1);scene.add(sp);BOARDS.push({sp,m0:m,v:m})}
+// 2000mを超えるレースでは、同じ場所の札が「400」「2400」のように複数の値を持つ。最後尾の子がまだ通っていない値のうち、いちばん大きいものを出す
+function updBoards(){const dist=RACE*M,left=runners.filter(r=>!r.done),tail=left.length?Math.min(...left.map(r=>r.dist)):RACE,rem=(RACE-tail)*M;
+  for(const b of BOARDS){let v=b.m0;for(let m=b.m0;m<=dist+0.5;m+=2000)if(m<=rem+0.5)v=m;
+    if(v!==b.v){b.v=v;b.sp.material.map.dispose();b.sp.material.map=boardTex(v);b.sp.material.needsUpdate=true}}}
 
 
 
@@ -521,6 +539,7 @@ function setup(){
   if(DMrun){const T1=RACE/PR.base*1.03+0.6;for(const o of diceCalc(list.map(u=>DB.entry.dice[u.id]),DB.entry.diceScale,list.length)){const r=runners[o.i];r.T=T1+o.cum*(2.4/M)/PR.base;r.rank=o.rank;r.mt=o.m===null?'':mtxt(o.m);r.val=o.v;r.fade=0;r.kick=PR.kick*0.5}}
   buildGate(s0,list.length,gs);
   for(const r of runners)pose(r,0);
+  updBoards();
   $('sub').textContent='芝 '+dist+'m・'+list.length+'人'+(DMrun?'・ダイス結果':'');
   ui();
 }
@@ -550,6 +569,17 @@ function pose(r,dt){
   r.g.position.set(tmp.x,Math.abs(Math.sin(r.phase))*0.18*k,tmp.z);
   const cd=camera.position.distanceTo(r.g.position),near=cd<45;r.lab.visible=near;r.mk.visible=!near;if(!near){const sc=cd*0.03;r.mk.scale.set(sc,sc,1)}
 }
+// 名前札の重なり防止: カメラに近い子から順に札を置き、先に置いた札と画面上で重なるときは1段ずつ上へずらす(最大3段)
+const LBY=4.6,LBH=0.74,_lp=new THREE.Vector3(),_lq=new THREE.Vector3();
+function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,placed=[];
+  const vis=runners.filter(r=>r.lab.visible);for(const r of runners)if(!r.lab.visible){r.labK=0;r.lab.position.y=LBY}
+  for(const r of vis)r.cd=camera.position.distanceTo(r.g.position);vis.sort((a,b)=>a.cd-b.cd);
+  for(const r of vis){const sc=r.g.scale.y;_lp.copy(r.g.position);_lp.y+=LBY*sc;_lp.project(camera);_lq.copy(r.g.position);_lq.y+=(LBY+LBH)*sc;_lq.project(camera);
+    if(_lp.z>1){r.labK=0;continue}
+    const sx=(_lp.x+1)/2*w,sy=(1-_lp.y)/2*h,lh=Math.abs(_lq.y-_lp.y)/2*h,lw=lh*3.4/0.74;let k=0;
+    for(;k<3;k++){const cy=sy-k*lh*1.05;if(!placed.some(o=>Math.abs(o.x-sx)<(o.w+lw)/2&&Math.abs(o.y-cy)<(o.h+lh)/2))break}
+    placed.push({x:sx,y:sy-k*lh*1.05,w:lw,h:lh});r.labK=k}
+  for(const r of vis){const tg=LBY+r.labK*LBH*1.05;r.lab.position.y+=(tg-r.lab.position.y)*Math.min(1,dt*8)}}
 const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dist-a.dist)];
 function ui(){
   const o=standings();
@@ -561,7 +591,7 @@ function ui(){
   sctx.fillStyle='#ffd84a';sctx.textAlign='left';sctx.fillText($('rem').textContent,24,40);sctx.fillStyle='#fff';sctx.textAlign='right';sctx.fillText($('tm').textContent,744,40);sctx.textAlign='left';
   o.slice(0,3).forEach((r,i)=>{const y=110+i*56;sctx.fillStyle=gc(r.no-1)[0];sctx.fillRect(24,y-20,44,40);sctx.fillStyle=gc(r.no-1)[1];sctx.font='800 28px system-ui';sctx.textAlign='center';sctx.fillText(r.no,46,y+1);sctx.textAlign='left';
     sctx.fillStyle='#fff';sctx.font='700 38px system-ui,sans-serif';sctx.fillText((i+1)+'  '+r.name,84,y+1)});
-  stex.needsUpdate=true;
+  stex.needsUpdate=true;updBoards();
 }
 function results(){
   state='done';$('go').textContent='もう一度';
@@ -707,10 +737,16 @@ $('papply').onclick=()=>{for(const [,items] of PSPEC)for(const [k,,,mn,mx] of it
   try{localStorage.setItem('race3dp',JSON.stringify(PR))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent='適用しました。次のレースから使われます'};
 
 // ---- boot ----
-function rs(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+// 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、コース全体が幅に収まる距離にする
+function homeCam(){controls.target.set(0,0,8);const a=camera.aspect;
+  if(a<1){const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(78/(t*a),110/t),el=THREE.MathUtils.degToRad(55);
+    controls.maxDistance=Math.max(480,d+40);camera.position.set(d*Math.cos(el),d*Math.sin(el),8)}
+  else{controls.maxDistance=480;camera.position.set(0,130,200)}
+  camera.lookAt(controls.target);controls.update()}
+let portrait=null;
+function rs(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const p=camera.aspect<1;if(p!==portrait){portrait=p;if(camMode==='free')homeCam()}}
 addEventListener('resize',rs);rs();
-if(camera.aspect<1)camera.position.set(0,250,290);else camera.position.set(0,130,200);
-controls.target.set(0,0,8);
 setSky(DB.entry.sky||'昼');
 $('load').remove();
 const H=window.claude?.hot;
@@ -719,7 +755,7 @@ H?.snapshot?.(()=>({tab,edit}));
 if(H?.ready)H.ready(start);else start(H?.data??{});
 let last=performance.now(),acc=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(tab==='race'){const sd=dt*spd;step(sd);for(const r of runners)pose(r,state==='run'?sd:0);cam(dt);acc+=dt;if(acc>0.2){acc=0;ui()}renderer.render(scene,camera)}
+  if(tab==='race'){const sd=dt*spd;step(sd);for(const r of runners)pose(r,state==='run'?sd:0);cam(dt);declutter(dt);acc+=dt;if(acc>0.2){acc=0;ui()}renderer.render(scene,camera)}
   else if(tab==='roster'&&edit&&pvR)pvDraw(dt)}
 requestAnimationFrame(loop);
 }
