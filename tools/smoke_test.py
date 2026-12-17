@@ -1,0 +1,85 @@
+"""3Dレース場の動作確認スクリプト。
+
+使い方(リポジトリのフォルダで実行):
+    pip install playwright
+    python -m playwright install chromium
+    python tools/smoke_test.py
+
+shots/ フォルダにスクリーンショットを保存し、JavaScriptのエラーがあれば表示する。
+"""
+import asyncio
+import functools
+import http.server
+import pathlib
+import threading
+
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = ROOT / "shots"
+PORT = 8765
+
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    handler = functools.partial(Quiet, directory=str(ROOT))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+async def main():
+    SHOTS.mkdir(exist_ok=True)
+    httpd = serve()
+    errors = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await browser.new_page(viewport={"width": 390, "height": 800})
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html")
+        await page.wait_for_timeout(3000)
+        await page.screenshot(path=SHOTS / "1_race.png")
+
+        await page.click("#go")
+        await page.wait_for_timeout(3000)
+        await page.screenshot(path=SHOTS / "2_running.png")
+
+        await page.click("#tabs button[data-t=roster]")
+        await page.click("#cards .card")
+        await page.wait_for_timeout(1500)
+        await page.screenshot(path=SHOTS / "3_editor.png")
+
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#sky", "夕焼け")
+        await page.select_option("#dist", "1200")
+        if not await page.is_checked("#dmode"):
+            await page.click("#dmode")
+        for i, el in enumerate(await page.query_selector_all("#elist input")):
+            await el.fill(str(50 + i * 3))
+        await page.screenshot(path=SHOTS / "4_entry.png")
+
+        await page.click("#torace")
+        await page.click("#spd")  # ×2
+        await page.click("#go")
+        await page.wait_for_function("!document.getElementById('res').hidden", timeout=90000)
+        await page.screenshot(path=SHOTS / "5_result.png")
+        print("結果:", (await page.inner_text("#rt")).replace("\n", " / "))
+
+        await page.click("#tabs button[data-t=param]")
+        await page.screenshot(path=SHOTS / "6_param.png")
+
+        # 元に戻す(景色・ダイスモード)
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#sky", "昼")
+        await page.click("#dmode")
+        await browser.close()
+    httpd.shutdown()
+    print("エラー:", errors if errors else "なし")
+    print("スクリーンショット:", SHOTS)
+
+
+asyncio.run(main())
