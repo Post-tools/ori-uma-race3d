@@ -675,7 +675,7 @@ $('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(
 let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
 function openEd(u){
   edit=u?{id:u.id,name:u.name,style:u.style,look:lookFull(u)}:{id:null,name:'',style:'ランダム',look:{...DEFLOOK}};
-  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';
+  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';img=null;$('imgw').hidden=true;$('img').value='';
   fillEd();$('v_roster').scrollTop=0;pvInit();pvBuild()}
 function fillEd(){
   $('e_name').value=edit.name;$('e_style').value=edit.style;$('e_cut').value=edit.look.cut||'ショート';
@@ -705,8 +705,8 @@ $('esave').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').te
   renderRoster()};
 $('ecancel').onclick=$('eback').onclick=()=>{if(fromEntry){fromEntry=false;show('entry')}else renderRoster()};
 $('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent='名前を入れてください';return}
-  const txt=lineOf({name,style:edit.style,look:edit.look});$('e_txt').value=txt;
-  navigator.clipboard.writeText(txt).then(()=>{$('emsg').textContent='設定文をコピーしました'},()=>{$('emsg').textContent='自動でコピーできませんでした。「設定文から読み込む」の欄に出したので、そこからコピーしてください'})};
+  const txt=lineOf({name,style:edit.style,look:edit.look});
+  navigator.clipboard.writeText(txt).then(()=>{$('emsg').textContent='設定文をコピーしました'},()=>{$('e_txt').value=txt;$('emsg').textContent='自動でコピーできませんでした。「設定文から読み込む」の欄に出したので、そこからコピーしてください'})};
 $('edel').onclick=()=>{if(!delArm){delArm=true;$('edel').textContent='本当に削除する';return}
   DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save();needSetup=true;renderRoster()};
 // preview
