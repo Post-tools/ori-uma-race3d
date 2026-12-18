@@ -141,7 +141,9 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 <p class="n">設定文(「髪:茶 服:黄 …」のような1行)を貼り付けると、まとめて反映します。</p>
 <textarea id="e_txt" aria-label="設定文"></textarea>
 <div class="row" style="margin-top:6px"><button id="etxt" class="s">設定文を反映</button></div>
-<div class="row" style="margin-top:22px;justify-content:space-between"><div class="row"><button id="edel">削除</button><button id="ecopy">設定文をコピー</button></div><div class="row"><button id="ecancel">やめる</button><button id="esave" class="m">保存</button></div></div>
+<div class="row" style="margin-top:22px;justify-content:space-between"><div class="row"><button id="edel">削除</button><button id="ecopy">このキャラの設定文を出力</button></div><div class="row"><button id="ecancel">やめる</button><button id="esave" class="m">保存</button></div></div>
+<p class="n" id="ecmsg" style="color:var(--ac);margin-top:8px"></p>
+<textarea id="e_out" readonly hidden aria-label="出力した設定文"></textarea>
 </div>
 </div></div>
 
@@ -294,10 +296,10 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <p>見本:</p>
 <pre>ユキノシズク 差し 髪:芦毛 毛先:水色 服:白 柄:水色 下:水色 脚:白 靴:銀 リボン:水色 髪型:ロング
 ベニカガリ 大逃げ 髪:#7a1f1f 毛先:赤 服:黒 柄:赤 下:黒 手:黒 脚:黒 靴:赤 靴の縁:金 髪型:ポニー</pre>
-<p><strong>書き出し</strong>:一覧の「全員分をコピー」、または編集画面の「設定文をコピー」で、登録した子を設定文にできます。</p>
+<p><strong>書き出し</strong>:一覧の「全員分をコピー」、または編集画面の「このキャラの設定文を出力」で、登録した子を設定文にできます。</p>
 <p><strong>立ち絵から設定文を作るには</strong></p>
 <ul>
-<li><strong>自分で作る</strong>:ウマ娘タブの編集画面で、スポイトを使って画像から色を取り、髪型やリボンを選んで保存します。そのあと「設定文をコピー」で設定文にできます。AIがなくてもこれで十分です</li>
+<li><strong>自分で作る</strong>:ウマ娘タブの編集画面で、スポイトを使って画像から色を取り、髪型やリボンを選んで保存します。そのあと「このキャラの設定文を出力」で設定文にできます。AIがなくてもこれで十分です</li>
 <li><strong>AIに作ってもらう</strong>:画像を読めるAI(ChatGPT・Gemini・Claudeなど)を使える場合は、立ち絵と一緒に下の依頼文を送ると、設定文を作ってもらえます</li>
 </ul>
 <pre id="aiprompt" style="white-space:pre-wrap">この画像のキャラクターの見た目を、次の形式の1行で書いてください。
@@ -675,7 +677,7 @@ $('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(
 let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
 function openEd(u){
   edit=u?{id:u.id,name:u.name,style:u.style,look:lookFull(u)}:{id:null,name:'',style:'ランダム',look:{...DEFLOOK}};
-  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';img=null;$('imgw').hidden=true;$('img').value='';
+  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';$('ecmsg').textContent='';$('e_out').hidden=true;$('e_out').value='';img=null;$('imgw').hidden=true;$('img').value='';
   fillEd();$('v_roster').scrollTop=0;pvInit();pvBuild()}
 function fillEd(){
   $('e_name').value=edit.name;$('e_style').value=edit.style;$('e_cut').value=edit.look.cut||'ショート';
@@ -704,9 +706,12 @@ $('esave').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').te
   if(fromEntry){fromEntry=false;if(isNew&&DB.entry.ids.length<18){DB.entry.ids.push(u.id);save()}show('entry');return}
   renderRoster()};
 $('ecancel').onclick=$('eback').onclick=()=>{if(fromEntry){fromEntry=false;show('entry')}else renderRoster()};
-$('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent='名前を入れてください';return}
+$('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent=$('ecmsg').textContent='名前を入れてください';return}
   const txt=lineOf({name,style:edit.style,look:edit.look});
-  navigator.clipboard.writeText(txt).then(()=>{$('emsg').textContent='設定文をコピーしました'},()=>{$('e_txt').value=txt;$('emsg').textContent='自動でコピーできませんでした。「設定文から読み込む」の欄に出したので、そこからコピーしてください'})};
+  $('e_out').value=txt;$('e_out').hidden=false;
+  const ok=()=>{$('emsg').textContent='このキャラの設定文を出力して、コピーしました';$('ecmsg').textContent='このキャラの設定文を出力して、コピーしました。出力した内容は、下の欄で確認できます。'};
+  const ng=()=>{$('emsg').textContent='自動でコピーできませんでした';$('ecmsg').textContent='このキャラの設定文を出力しました。自動でコピーできなかったので、下の欄の設定文を選んで、コピーしてください。'};
+  try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}};
 $('edel').onclick=()=>{if(!delArm){delArm=true;$('edel').textContent='本当に削除する';return}
   DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save();needSetup=true;renderRoster()};
 // preview
