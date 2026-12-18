@@ -48,6 +48,14 @@ async def main():
         await page.wait_for_timeout(3000)
         await page.screenshot(path=SHOTS / "2_running.png")
 
+        # 順位表のたたむ/広げる(幅の狭い画面では最初はたたんだ状態)
+        print("順位表(たたんだ状態)の行数:", await page.locator("#rank li").count())
+        await page.click("#rtg")
+        await page.wait_for_timeout(300)
+        print("順位表(広げた状態)の行数:", await page.locator("#rank li").count())
+        await page.screenshot(path=SHOTS / "2b_rank_open.png")
+        await page.click("#rtg")
+
         await page.click("#tabs button[data-t=roster]")
         await page.click("#cards .card")
         await page.wait_for_timeout(1500)

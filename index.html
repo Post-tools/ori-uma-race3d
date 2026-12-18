@@ -48,7 +48,9 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #top>div{padding:7px 12px}
 #ttl{font-size:15px;font-weight:800}#sub{font-size:12px;opacity:.8}
 #rem{font-weight:800;font-size:20px;color:var(--ac);text-align:right}#tm{font-size:12px;text-align:right;opacity:.85}
-#rank{position:fixed;left:10px;top:calc(var(--st) + 128px);list-style:none;margin:0;padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
+#rankw{position:fixed;left:10px;top:calc(var(--st) + 128px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
+#rank{list-style:none;margin:0;padding:0}
+#rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
 #rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank b{width:1.4em;text-align:right;flex:none}
 #bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
@@ -59,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;t
 </style>
 <div id="v_race">
 <div id="top"><div class="g"><div id="ttl">3Dレース場</div><div id="sub"></div></div><div class="g"><div id="rem">発走前</div><div id="tm">0:00.0</div></div></div>
-<ol id="rank" class="g"></ol>
+<div id="rankw" class="g"><button id="rtg" type="button"></button><ol id="rank"></ol></div>
 <div id="empty" class="g" hidden><p style="margin:0 0 12px">出走表で2人以上を選ぶと、ここでレースができます。</p><button class="m" data-go="entry">出走表へ</button></div>
 <div id="bar" class="g"><button id="go" class="m">スタート</button><button id="reset">リセット</button><button id="cam">カメラ:俯瞰</button><button id="spd">×1</button></div>
 <div id="res" class="g" hidden><h2>レース結果</h2><table><thead><tr id="rh"></tr></thead><tbody id="rt"></tbody></table>
@@ -240,7 +242,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
-<li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります</li>
+<li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
 
@@ -512,6 +514,8 @@ const lookFull=u=>({...DEFLOOK,...u.look});
 
 // ---- race ----
 let runners=[],RACE=2000/M,t=0,state='ready',spd=1,camMode='free',focus=null,finished=[],gate=null,resT=0,DMrun=false,needSetup=true,tab='race';
+// 順位表をたたむ(上位3人と追いかけている子だけ表示)。スマホなど幅の狭い画面では最初からたたむ
+let rankFold=innerWidth<600;
 const CAMS=[['free','俯瞰'],['follow','追走'],['side','真横'],['front','正面']];
 function buildGate(s,n,gs){
   if(gate)scene.remove(gate);gate=new THREE.Group();const gm=std(0x2e6fbf),span=n*gs+0.4,dc=0.9+(n-1)*gs/2;
@@ -527,7 +531,7 @@ function setup(){
   clearTimeout(resT);resT=0;needSetup=false;
   for(const r of runners)scene.remove(r.g);runners=[];if(gate)scene.remove(gate);gate=null;
   const list=entrants().slice(0,18);NRUN=list.length;$('res').hidden=true;
-  $('empty').hidden=list.length>=2;$('bar').hidden=$('rank').hidden=list.length<2;
+  $('empty').hidden=list.length>=2;$('bar').hidden=$('rankw').hidden=list.length<2;
   t=0;finished=[];state='ready';focus=null;$('go').textContent='スタート';
   if(list.length<2){$('sub').textContent='出走メンバーがいません';ui();return}
   const dist=+DB.entry.dist;RACE=dist/M;const s0=FIN-RACE,gs=NRUN<=10?1.7:1.3;DMrun=!!DB.entry.diceOn;
@@ -583,7 +587,8 @@ function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domEle
 const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dist-a.dist)];
 function ui(){
   const o=standings();
-  $('rank').innerHTML=o.map((r,i)=>`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${i+1}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
+  $('rtg').textContent=rankFold?'順位 ▼ 全員を表示':'順位 ▲ 上位3人だけにする';
+  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${i+1}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
   const lead=runners.filter(r=>!r.done).reduce((m,r)=>Math.max(m,r.dist),0);
   $('rem').textContent=!runners.length?'—':state==='ready'?'発走前':finished.length?(finished.length===runners.length?'全員ゴール':'ゴール!'):'残り '+Math.max(0,Math.round((RACE-lead)*M))+'m';
   $('tm').textContent=fmt(t*TF);
@@ -618,6 +623,7 @@ $('cam').onclick=()=>{let i=CAMS.findIndex(c=>c[0]===camMode);camMode=CAMS[(i+1)
 $('spd').onclick=()=>{spd=spd===1?2:spd===2?0.5:1;$('spd').textContent='×'+spd};
 $('rclose').onclick=()=>{$('res').hidden=true};
 $('again').onclick=()=>{setup();state='run';$('go').textContent='一時停止'};
+$('rtg').onclick=()=>{rankFold=!rankFold;ui()};
 $('rank').onclick=e=>{const li=e.target.closest('li');if(!li)return;const r=runners[+li.dataset.i];focus=focus===r?null:r;
   if(focus&&camMode==='free'){camMode='follow';controls.enabled=false;$('cam').textContent='カメラ:追走'}ui()};
 
