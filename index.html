@@ -124,6 +124,8 @@ textarea{width:100%;height:84px;padding:8px}
 <div class="pr"><label for="e_name">名前</label><input id="e_name" type="text" maxlength="14" style="grid-column:1/-1"></div>
 <div class="pr"><label for="e_style">脚質</label><select id="e_style"><option>大逃げ</option><option>逃げ</option><option>先行</option><option>差し</option><option>追込</option><option>ランダム</option></select></div>
 <div class="pr"><label for="e_cut">髪型</label><select id="e_cut"><option>ショート</option><option>ポニー</option><option>ロング</option></select></div>
+<div class="row" style="margin-top:10px"><button id="erand" class="s">見た目をおまかせで決める</button><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="erandst" class="ck">脚質も決める</label></div>
+<p class="n" style="margin-top:6px">選択するたびに髪型と色が変わります。気に入るまで何度でも選び直せます。</p>
 </div>
 </div>
 <h3>色</h3>
@@ -163,7 +165,7 @@ textarea{width:100%;height:84px;padding:8px}
 <div id="pool"></div>
 <button id="newrun" class="m" style="width:100%;margin-top:10px">+ 新しく登録して出走させる</button>
 <h3>参加者をまとめて登録</h3>
-<p class="n">1行に1人ずつ書いて「まとめて出走させる」を押すと、全員が出走メンバーに入ります。名前だけでも大丈夫です(見た目は初期の色になります)。設定文も使えます。すでに同じ名前で登録している子は、登録済みのデータを使います。「値:65」のように書くと、ダイスの合計値も一緒に入ります。</p>
+<p class="n">1行に1人ずつ書いて「まとめて出走させる」を押すと、全員が出走メンバーに入ります。名前だけでも大丈夫です(見た目はおまかせで決まります)。設定文も使えます。すでに同じ名前で登録している子は、登録済みのデータを使います。「値:65」のように書くと、ダイスの合計値も一緒に入ります。</p>
 <textarea id="ebulk" aria-label="参加者の一覧(1行に1人)" style="height:140px" placeholder="(書き方の例)&#10;スパークダーター 値:65&#10;ユキノシズク 差し 値:58&#10;ベニカガリ"></textarea>
 <style>
 .opt{display:flex;gap:10px;align-items:flex-start;background:var(--pn);border:2px solid transparent;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
@@ -216,6 +218,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <p>「ウマ娘」タブで登録・編集します。</p>
 <ul>
 <li><strong>新しく登録する</strong>:名前・脚質・髪型・色を決めて「保存」。上のプレビューで3Dの姿を確かめながら編集できます</li>
+<li><strong>見た目をおまかせで決める</strong>:選択するたびに、髪型と色がランダムに変わります。「脚質も決める」にチェックすると、脚質も5種類から1つ選ばれます。「保存」を押すまでは登録されないので、気に入るまで何度でも選び直せます。名前は変わりません</li>
 <li><strong>編集</strong>:一覧のカードを選択。削除は「削除」を2回押すと確定します</li>
 <li><strong>柄・靴の縁・リボン</strong>:「あり」にチェックしたときだけ付きます</li>
 <li><strong>右脚・左脚</strong>:本人から見た左右です(正面から見ると逆)</li>
@@ -228,7 +231,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <h3 id="g3">出走表を組む</h3>
 <ul>
 <li><strong>出走者を増やす</strong>:「出走者を増やす」で登録済みの子を選択すると出走メンバーに入ります(2〜18人)。まだ登録していない子は「+ 新しく登録して出走させる」を押し、名前や見た目を決めて保存すると、そのまま出走メンバーに加わります</li>
-<li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
+<li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます(名前だけで書いた子の見た目は、おまかせで決まります)。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
 <li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
@@ -491,6 +494,16 @@ const colv=v=>/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)?v:CN[v];
 const LOOKK=[['hair','髪'],['tip','毛先'],['jacket','服'],['stripe','柄'],['skirt','下'],['hand','手'],['legR','右脚'],['legL','左脚'],['boot','靴'],['trim','靴の縁'],['ribbon','リボン']];
 const OPT=new Set(['stripe','trim','ribbon']);
 const DEFLOOK={hair:'#8a5a3a',tip:'#8a5a3a',jacket:'#2557d6',stripe:null,skirt:'#2557d6',hand:'#f3d2b8',legL:'#23243a',legR:'#23243a',boot:'#23243a',trim:null,ribbon:null,cut:'ショート'};
+// おまかせの見た目。髪は髪らしい色を多めに、服ははっきりした色から選ぶ
+const pickR=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
+function randLook(){const c=n=>CN[n];
+  const hair=c(chance(0.8)?pickR(['栗毛','鹿毛','芦毛','黒','明るい茶','茶','金','銀']):pickR(['桃','水色','紫','白']));
+  const jn=pickR(['赤','青','紺','水色','黄','緑','橙','桃','紫','白','黒']),jacket=c(jn);
+  const acc=pickR(['金','銀','白','赤','青','黄','黒','桃','水色'].filter(n=>n!==jn)),ac=c(acc);
+  const leg=c(pickR(['黒','紺','白','肌']));
+  return {hair,tip:chance(0.6)?hair:c(pickR(['白','金','銀','黒','赤','水色','桃','橙'])),jacket,stripe:chance(0.5)?ac:null,
+    skirt:chance(0.5)?jacket:c(pickR(['白','紺','黒',jn==='白'?'赤':'白'])),hand:chance(0.6)?c('肌'):c(pickR(['白','黒'])),legL:leg,legR:leg,
+    boot:c(pickR(['黒','茶','白','紺'])),trim:chance(0.4)?ac:null,ribbon:chance(0.6)?c(pickR(['赤','青','黄','緑','桃','白','紫','金'])):null,cut:pickR(['ショート','ポニー','ロング'])}}
 const hex6=c=>{if(!c)return c;c=String(c);return /^#[0-9a-f]{3}$/i.test(c)?'#'+c.slice(1).split('').map(x=>x+x).join(''):c.toLowerCase()};
 function parseLine(line){
   const tk=line.trim().split(/[\s　]+/).filter(Boolean),it={style:'ランダム',look:{}},nm=[];
@@ -662,6 +675,7 @@ function fillEd(){
 function chips(){$('chips').innerHTML=LOOKK.map(([k,l])=>`<button data-k="${k}" aria-pressed="${pick===k}"><i class="d" style="background:${edit.look[k]||'transparent'}"></i>${l}</button>`).join('')}
 $('e_name').oninput=e=>{edit.name=e.target.value};
 $('e_style').onchange=e=>{edit.style=e.target.value};
+$('erand').onclick=()=>{edit.look=randLook();if($('erandst').checked)edit.style=pickR(STYK);fillEd();pvBuild();$('emsg').textContent='おまかせで決めました(まだ保存されていません)'};
 $('e_cut').onchange=e=>{edit.look.cut=e.target.value;pvBuild()};
 $('cols').addEventListener('input',e=>{const id=e.target.id,k=id.slice(2);
   if(id.startsWith('c_')){edit.look[k]=e.target.value;if(OPT.has(k)){$('o_'+k).checked=true}}
@@ -724,7 +738,7 @@ $('torace').onclick=()=>show('race');
 $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.trim());if(!lines.length){$('ebmsg').textContent='参加者を1行に1人ずつ入れてください';return}
   if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0;
   for(const l of lines){const p=parseLine(l);if(!p.name)continue;let u=DB.roster.find(r=>r.name===p.name);
-    if(!u){u={id:uid(),name:p.name,style:p.style,look:{...DEFLOOK,tip:p.look.hair||DEFLOOK.hair,...p.look}};DB.roster.push(u);reg++}
+    if(!u){u={id:uid(),name:p.name,style:p.style,look:Object.keys(p.look).length?{...DEFLOOK,tip:p.look.hair||DEFLOOK.hair,...p.look}:randLook()};DB.roster.push(u);reg++}
     if(!DB.entry.ids.includes(u.id)){if(DB.entry.ids.length>=18){full.push(p.name);continue}DB.entry.ids.push(u.id);add++}
     if(p.val!=null&&p.val!==''){DB.entry.dice[u.id]=p.val;dv++}}
   if(dv)DB.entry.diceOn=true;chg();renderEntry();$('ebulk').value='';

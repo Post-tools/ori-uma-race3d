@@ -61,6 +61,14 @@ async def main():
         await page.wait_for_timeout(1500)
         await page.screenshot(path=SHOTS / "3_editor.png")
 
+        # 見た目をおまかせで決める(保存はしない)
+        await page.click("#erandst")
+        await page.click("#erand")
+        await page.wait_for_timeout(800)
+        print("おまかせ:", await page.inner_text("#emsg"), "/ 脚質", await page.eval_on_selector("#e_style", "e => e.value"))
+        await page.screenshot(path=SHOTS / "3b_omakase.png")
+        await page.click("#ecancel")
+
         await page.click("#tabs button[data-t=entry]")
         await page.select_option("#sky", "夕焼け")
         await page.select_option("#dist", "1200")
