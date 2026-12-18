@@ -259,7 +259,8 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <p>企画のダイス判定で決まった結果を、3Dのレースで再現します。</p>
 <ol><li>出走表で「値で着順を決める」をオン</li><li>すぐ下の「それぞれの値」の欄に、企画のダイス判定などで出た合計値を入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
 <ul>
-<li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)</li>
+<li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)。ゴールの瞬間、前の子との間に着差のぶんだけ距離が開きます</li>
+<li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
 <li>同じ値は同着、空欄の子は値のある子より後ろになります</li>
 <li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
 <li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます</li>
@@ -363,13 +364,15 @@ const PSPEC=[['全体',[['base','基本の速さ',0.5,5,40]]],
  ['バテ',[['fadeP','バテる確率(0〜1)',0.05,0,1],['fadeAt','バテ始める地点(0〜1)',0.01,0.3,0.98],['fade','バテの大きさ 最大',0.005,0,0.3]]]];
 let PR={...DEF};try{const p=JSON.parse(localStorage.getItem('race3dp')||'null');if(p)for(const k in DEF)if(typeof p[k]==='number'&&isFinite(p[k]))PR[k]=p[k]}catch(e){}
 const sty=st=>[PR[SK[st]+'1'],PR[SK[st]+'2']];
+// 1馬身の長さ(コース上の単位)。ランナーの大きさに合わせて、着差が見た目で分かる長さにしている
+const BAMI=1.5;
 function mtxt(m){if(m===0)return '同着';if(m<0.1)return 'ハナ';if(m<0.2)return 'アタマ';if(m<0.4)return 'クビ';if(m<0.6)return '1/2馬身';if(m<0.85)return '3/4馬身';if(m>=10)return '大差';
   if(m<2.5){const q=Math.round(m*4)/4,w=Math.floor(q),f=['','1/4','1/2','3/4'][Math.round((q-w)*4)];return w+(f?' '+f:'')+'馬身'}
   if(m<5){const q=Math.round(m*2)/2,w=Math.floor(q);return w+(q>w?' 1/2':'')+'馬身'}return Math.round(m)+'馬身'}
 function diceCalc(vals,sc,n){
   const a=[];for(let i=0;i<n;i++){const v=parseFloat(vals[i]);a.push({i,v:isFinite(v)?v:null,rnd:Math.random()})}
   a.sort((x,y)=>(x.v===null)-(y.v===null)||(y.v??0)-(x.v??0)||x.rnd-y.rnd);
-  let cum=0,rank=1;a.forEach((o,k)=>{if(k){const p=a[k-1];o.m=(o.v!==null&&p.v!==null)?Math.min(10,(p.v-o.v)*sc):2;cum+=o.m;rank=o.m===0?rank:k+1}else o.m=null;o.cum=cum;o.rank=rank});
+  let cum=0,rank=1;a.forEach((o,k)=>{if(k){const p=a[k-1];o.m=(o.v!==null&&p.v!==null)?Math.min(20,(p.v-o.v)*sc):2;cum+=o.m;rank=o.m===0?rank:k+1}else o.m=null;o.cum=cum;o.rank=rank});
   return a}
 function pos(s,d,o){
   s=((s%P)+P)%P;const r=R+d;let x,z;
@@ -566,7 +569,7 @@ function setup(){
     const mk=marker(i);m.g.add(mk);m.g.scale.setScalar(1.25);scene.add(m.g);const d=0.9+i*gs;
     const st=u.style==='ランダム'||!STYK.includes(u.style)?STYK[Math.floor(Math.random()*STYK.length)]:u.style;
     runners.push({...m,lab,mk,no:i+1,id:u.id,name:u.name,style:st,s0,dist:0,v:0,d,dT:d,ab:1-PR.form+Math.random()*2*PR.form,noise:0,kick:Math.random()*PR.kick,fade:Math.random()<PR.fadeP?Math.random()*PR.fade:0,phase:Math.random()*6,done:false,time:0})});
-  if(DMrun){const T1=RACE/PR.base*1.03+0.6;for(const o of diceCalc(list.map(u=>DB.entry.dice[u.id]),DB.entry.diceScale,list.length)){const r=runners[o.i];r.T=T1+o.cum*(2.4/M)/PR.base;r.rank=o.rank;r.mt=o.m===null?'':mtxt(o.m);r.val=o.v;r.fade=0;r.kick=PR.kick*0.5}}
+  if(DMrun){const T1=RACE/PR.base*1.03+0.6;for(const o of diceCalc(list.map(u=>DB.entry.dice[u.id]),DB.entry.diceScale,list.length)){const r=runners[o.i];r.T=T1+o.cum*BAMI/PR.base;r.rank=o.rank;r.mt=o.m===null?'':mtxt(o.m);r.val=o.v;r.fade=0;r.kick=PR.kick*0.5}}
   buildGate(s0,list.length,gs);
   for(const r of runners)pose(r,0);
   updBoards();
