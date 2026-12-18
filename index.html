@@ -94,7 +94,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;t
 <div class="row"><button id="expall" class="s">全員分をコピー</button><span id="xmsg" style="font-size:13px;color:var(--ac)"></span></div>
 <textarea id="exp" readonly aria-label="書き出した設定文" style="margin-top:6px" hidden></textarea>
 <h3>設定文でまとめて登録</h3>
-<p class="n">「スパークダーター 逃げ 髪:明るい茶 服:黄 …」のような設定文を貼り付けると、そのまま登録できます。1行に1人なので、何人分でもまとめて登録できます。設定文は、ほかの人から受け取ったり、画像を読めるAIに作ってもらったりできます(遊び方ガイドの「設定文の書き方」を参照)。</p>
+<p class="n">「スパークダーター 逃げ 髪:明るい茶 服:黄 …」のような設定文を貼り付けると、そのまま登録できます。1行に1人なので、何人分でもまとめて登録できます。名前だけの行は、見た目がおまかせで決まります。設定文は、ほかの人から受け取ったり、画像を読めるAIに作ってもらったりできます(遊び方ガイドの「設定文の書き方」を参照)。</p>
 <textarea id="bulk" aria-label="設定文(1行に1人)"></textarea>
 <div class="row" style="margin-top:6px"><button id="bulkgo" class="s">設定文から登録する</button><span id="bmsg" style="font-size:13px;color:var(--ac)"></span></div>
 </div>
@@ -226,7 +226,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <p><strong>参照画像から色を取る(スポイト)</strong></p>
 <ol><li>編集画面の「参照画像から色を取る」で画像を選ぶ</li><li>「髪」などのボタンで取りたい場所を選ぶ</li><li>画像の該当部分を選択。色が入り、次の場所へ自動で進みます</li></ol>
 <div class="tip">全身の立ち絵だと取りやすいです。画像はどこにも送信されません。</div>
-<p><strong>設定文でまとめて登録</strong>:一覧の下の欄に設定文(<a href="#g7" style="color:var(--ac)">書き方</a>)を貼って「設定文から登録する」。1行1人で、何人でも一度に登録できます。</p>
+<p><strong>設定文でまとめて登録</strong>:一覧の下の欄に設定文(<a href="#g7" style="color:var(--ac)">書き方</a>)を貼って「設定文から登録する」。1行1人で、何人でも一度に登録できます。設定文に色の指定があればその色を使い、名前だけの行は見た目がおまかせで決まります。</p>
 
 <h3 id="g3">出走表を組む</h3>
 <ul>
@@ -661,7 +661,7 @@ async function copyOut(txt,msgEl){$('exp').value=txt;$('exp').hidden=false;
   try{await navigator.clipboard.writeText(txt);msgEl.textContent='コピーしました'}catch(e){msgEl.textContent='自動でコピーできませんでした。一覧画面の欄から選んでコピーしてください'}}
 $('expall').onclick=()=>copyOut(DB.roster.map(lineOf).join('\n'),$('xmsg'));
 $('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(!l.trim())continue;const p=parseLine(l);if(!p.name)continue;
-  DB.roster.push({id:uid(),name:p.name,style:p.style,look:{...DEFLOOK,tip:p.look.hair||DEFLOOK.hair,...p.look}});n++}
+  DB.roster.push({id:uid(),name:p.name,style:p.style,look:Object.keys(p.look).length?{...DEFLOOK,tip:p.look.hair||DEFLOOK.hair,...p.look}:randLook()});n++}
   if(!n){$('bmsg').textContent='名前の入った行が見つかりませんでした';return}save();needSetup=true;$('bulk').value='';renderRoster();$('bmsg').textContent=n+'人を登録しました'};
 let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
 function openEd(u){
