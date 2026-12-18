@@ -66,8 +66,9 @@ async def main():
         await page.select_option("#dist", "1200")
         if not await page.is_checked("#dmode"):
             await page.click("#dmode")
-        for i, el in enumerate(await page.query_selector_all("#elist input")):
+        for i, el in enumerate(await page.query_selector_all("#dvals input")):
             await el.fill(str(50 + i * 3))
+        await page.locator("#dmode").scroll_into_view_if_needed()
         await page.screenshot(path=SHOTS / "4_entry.png")
 
         await page.click("#torace")
