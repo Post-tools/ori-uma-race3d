@@ -142,10 +142,10 @@ textarea{width:100%;height:84px;padding:8px}
 </div></div>
 
 <style>
-#elist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
-#elist .gn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
-#elist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#elist input{width:6.5em;flex:none}
+#elist li,#dvals li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
+#elist .gn,#dvals .gn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
+#elist .nm,#dvals .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dvals input{width:6.5em;flex:none}
 #elist button{min-height:36px;padding:0 9px;font-size:13px}
 #pool{display:flex;flex-wrap:wrap;gap:6px}
 #pool button{display:flex;gap:6px;align-items:center;min-height:40px;font-weight:600}
@@ -178,9 +178,10 @@ fieldset{border:0;padding:0;margin:10px 0 0}legend{font-size:14px;font-weight:70
 </fieldset>
 <div class="row" style="margin-top:6px"><button id="ebulkgo" class="m">まとめて出走させる</button></div>
 <p id="ebmsg" style="font-size:13px;color:var(--ac);margin:6px 0 0"></p>
-<h3>ダイス結果で走らせる</h3>
-<p class="n">オンにすると、メンバー欄にダイスの合計値を入れる枠が出ます。値が高い順に着順、値の差から着差が決まります。同じ値は同着、空欄の子は値のある子より後ろです。</p>
-<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dmode" class="ck"> ダイス結果どおりに走らせる</label></div>
+<h3>値で着順を決める</h3>
+<p class="n">企画のダイス判定などで出た合計値などを入れると、その値のとおりの着順・着差でレースが進みます。オフのときは、脚質や調子によって着順がランダムに決まります。値が高い順に着順、値の差から着差が決まります。同じ値は同着、空欄の子は値のある子より後ろです。</p>
+<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dmode" class="ck"> 値で着順を決める</label></div>
+<div id="dvw"><h3>それぞれの値</h3><ol id="dvals" style="list-style:none;margin:0;padding:0"></ol></div>
 <div class="pr"><label for="dsc">1点あたりの着差(馬身)<small>初期値 0.25(4点差で1馬身)</small></label><input id="dsc" type="number" inputmode="decimal" step="0.05" min="0.01" max="5"></div>
 <div id="dpw"><h3>予想される結果</h3><ol id="dprev"></ol></div>
 <button class="m" id="torace" style="width:100%;margin-top:20px">この出走表でレースへ</button>
@@ -207,7 +208,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <div id="v_help" class="view" hidden><div class="wrap">
 <h2>遊び方ガイド</h2>
 <p class="n">自分のオリウマ娘を登録して、3Dのコースで走らせるツールです。データはこのブラウザの中だけに保存されます。</p>
-<nav class="toc" aria-label="ガイドの目次"><a href="#g1">まず走らせる</a><a href="#g2">登録</a><a href="#g3">出走表</a><a href="#g4">レース</a><a href="#g5">ダイス</a><a href="#g6">脚質</a><a href="#g7">設定文</a><a href="#g8">調整</a><a href="#g9">困ったとき</a></nav>
+<nav class="toc" aria-label="ガイドの目次"><a href="#g1">まず走らせる</a><a href="#g2">登録</a><a href="#g3">出走表</a><a href="#g4">レース</a><a href="#g5">値で着順</a><a href="#g6">脚質</a><a href="#g7">設定文</a><a href="#g8">調整</a><a href="#g9">困ったとき</a></nav>
 
 <div class="lead" id="g1"><strong>まずは走らせてみる</strong><ol><li>上の「レース」タブを開く</li><li>下の「スタート」を押す</li><li>「カメラ」を押して、追走・真横・正面に切り替えて楽しむ</li></ol>最初はサンプルのウマ娘が8人登録されています。</div>
 
@@ -246,12 +247,13 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
 
-<h3 id="g5">ダイス結果で走らせる</h3>
+<h3 id="g5">値で着順を決める</h3>
 <p>企画のダイス判定で決まった結果を、3Dのレースで再現します。</p>
-<ol><li>出走表で「ダイス結果どおりに走らせる」をオン</li><li>メンバーの横の欄に、それぞれのダイスの合計値を入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
+<ol><li>出走表で「値で着順を決める」をオン</li><li>すぐ下の「それぞれの値」の欄に、企画のダイス判定などで出た合計値などを入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
 <ul>
 <li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)</li>
 <li>同じ値は同着、空欄の子は値のある子より後ろになります</li>
+<li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
 <li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます</li>
 <li>途中は脚質らしく走り、最後に結果どおりにゴールします</li>
 </ul>
@@ -544,7 +546,7 @@ function setup(){
   buildGate(s0,list.length,gs);
   for(const r of runners)pose(r,0);
   updBoards();
-  $('sub').textContent='芝 '+dist+'m・'+list.length+'人'+(DMrun?'・ダイス結果':'');
+  $('sub').textContent='芝 '+dist+'m・'+list.length+'人'+(DMrun?'・値で着順':'');
   ui();
 }
 function step(dt){
@@ -697,19 +699,20 @@ function pvDraw(dt){const c=$('pv'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)r
 function renderEntry(){
   const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
   const list=entrants();NRUN=list.length;$('eth').textContent='出走メンバー('+list.length+'/18)';
-  $('elist').innerHTML=list.length?list.map((u,i)=>`<li data-id="${esc(u.id)}"><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}<small style="opacity:.65"> ${esc(u.style)}</small></span>${E.diceOn?`<input type="number" inputmode="decimal" data-dv="${esc(u.id)}" value="${esc(E.dice[u.id]??'')}" aria-label="${esc(u.name)}のダイス合計">`:''}<button data-a="up" aria-label="上へ">↑</button><button data-a="dn" aria-label="下へ">↓</button><button data-a="rm" aria-label="外す">✕</button></li>`).join(''):'<li style="opacity:.7">まだ誰もいません。下から追加してください。</li>';
+  $('elist').innerHTML=list.length?list.map((u,i)=>`<li data-id="${esc(u.id)}"><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}<small style="opacity:.65"> ${esc(u.style)}</small></span><button data-a="up" aria-label="上へ">↑</button><button data-a="dn" aria-label="下へ">↓</button><button data-a="rm" aria-label="外す">✕</button></li>`).join(''):'<li style="opacity:.7">まだ誰もいません。下から追加してください。</li>';
   const pool=DB.roster.filter(u=>!E.ids.includes(u.id));
   $('pool').innerHTML=pool.length?pool.map(u=>`<button data-id="${esc(u.id)}"><i class="d" style="background:${lookFull(u).jacket}"></i>${esc(u.name)}</button>`).join(''):'<span style="opacity:.7;font-size:13px">登録済みの子は全員出走しています。さらに増やすには、下のボタンから新しく登録してください。</span>';
   const nm=list.map(u=>u.name),sm=nm.length?(nm.slice(0,3).join('、')+(nm.length>3?` ほか${nm.length-3}人`:'')):'';
   $('ecurA').textContent=nm.length?`今の${nm.length}人(${sm})はそのまま出走します。`:'今は出走メンバーがいません。';
   $('ecurR').textContent=nm.length?`今の${nm.length}人(${sm})は出走表から外れます。登録データは消えません。`:'今は出走メンバーがいません。';
-  $('dsc').closest('.pr').hidden=$('dpw').hidden=!E.diceOn;dprev()}
+  $('dvals').innerHTML=E.diceOn?(list.length?list.map((u,i)=>`<li><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}</span><input type="number" inputmode="decimal" data-dv="${esc(u.id)}" value="${esc(E.dice[u.id]??'')}" aria-label="${esc(u.name)}の値"></li>`).join(''):'<li style="opacity:.7">まだ出走メンバーがいません。</li>'):'';
+  $('dsc').closest('.pr').hidden=$('dpw').hidden=$('dvw').hidden=!E.diceOn;dprev()}
 function dprev(){const E=DB.entry;if(!E.diceOn)return;const list=entrants();
   $('dprev').innerHTML=diceCalc(list.map(u=>E.dice[u.id]),E.diceScale,list.length).map(o=>`<li value="${o.rank}">${esc(list[o.i].name)}(${o.v??'空欄'})${o.m===null?'':' '+mtxt(o.m)}</li>`).join('')}
 const chg=()=>{save();needSetup=true};
 $('elist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,a=DB.entry.ids,i=a.indexOf(id);
   if(b.dataset.a==='rm')a.splice(i,1);else{const j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
-$('elist').addEventListener('input',e=>{const id=e.target.dataset.dv;if(!id)return;DB.entry.dice[id]=e.target.value;chg();dprev()});
+$('dvals').addEventListener('input',e=>{const id=e.target.dataset.dv;if(!id)return;DB.entry.dice[id]=e.target.value;chg();dprev()});
 $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}DB.entry.ids.push(b.dataset.id);chg();renderEntry()};
 $('shuf').onclick=()=>{const a=DB.entry.ids;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
 $('clr').onclick=()=>{DB.entry.ids=[];chg();renderEntry()};
@@ -725,7 +728,7 @@ $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.t
     if(!DB.entry.ids.includes(u.id)){if(DB.entry.ids.length>=18){full.push(p.name);continue}DB.entry.ids.push(u.id);add++}
     if(p.val!=null&&p.val!==''){DB.entry.dice[u.id]=p.val;dv++}}
   if(dv)DB.entry.diceOn=true;chg();renderEntry();$('ebulk').value='';
-  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。ダイスの値を${dv}人分入れて、ダイス結果モードをオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')};
+  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')};
 $('newrun').onclick=()=>{if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}show('roster');fromEntry=true;openEd(null);$('eh').textContent='新しく登録して出走させる'};
 $('aicopy').onclick=()=>{navigator.clipboard.writeText($('aiprompt').textContent).then(()=>{$('aimsg').textContent='コピーしました'},()=>{$('aimsg').textContent='自動でコピーできませんでした。上の文を選んでコピーしてください'})};
 function styBars(){const mx=1.12,mn=0.88,w=v=>Math.max(4,Math.min(100,(v-mn)/(mx-mn)*100)).toFixed(0);
