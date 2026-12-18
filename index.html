@@ -142,6 +142,8 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 <textarea id="e_txt" aria-label="設定文"></textarea>
 <div class="row" style="margin-top:6px"><button id="etxt" class="s">設定文を反映</button></div>
 <div class="row" style="margin-top:22px;justify-content:space-between"><div class="row"><button id="edel">削除</button><button id="ecopy">設定文をコピー</button></div><div class="row"><button id="ecancel">やめる</button><button id="esave" class="m">保存</button></div></div>
+<p class="n" id="ecmsg" style="color:var(--ac);margin-top:8px"></p>
+<textarea id="e_out" readonly hidden aria-label="コピーした設定文"></textarea>
 </div>
 </div></div>
 
@@ -675,7 +677,7 @@ $('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(
 let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
 function openEd(u){
   edit=u?{id:u.id,name:u.name,style:u.style,look:lookFull(u)}:{id:null,name:'',style:'ランダム',look:{...DEFLOOK}};
-  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';img=null;$('imgw').hidden=true;$('img').value='';
+  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';$('ecmsg').textContent='';$('e_out').hidden=true;$('e_out').value='';img=null;$('imgw').hidden=true;$('img').value='';
   fillEd();$('v_roster').scrollTop=0;pvInit();pvBuild()}
 function fillEd(){
   $('e_name').value=edit.name;$('e_style').value=edit.style;$('e_cut').value=edit.look.cut||'ショート';
@@ -704,9 +706,12 @@ $('esave').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').te
   if(fromEntry){fromEntry=false;if(isNew&&DB.entry.ids.length<18){DB.entry.ids.push(u.id);save()}show('entry');return}
   renderRoster()};
 $('ecancel').onclick=$('eback').onclick=()=>{if(fromEntry){fromEntry=false;show('entry')}else renderRoster()};
-$('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent='名前を入れてください';return}
+$('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent=$('ecmsg').textContent='名前を入れてください';return}
   const txt=lineOf({name,style:edit.style,look:edit.look});
-  navigator.clipboard.writeText(txt).then(()=>{$('emsg').textContent='設定文をコピーしました'},()=>{$('e_txt').value=txt;$('emsg').textContent='自動でコピーできませんでした。「設定文から読み込む」の欄に出したので、そこからコピーしてください'})};
+  $('e_out').value=txt;$('e_out').hidden=false;
+  const ok=()=>{$('emsg').textContent='設定文をコピーしました';$('ecmsg').textContent='設定文をコピーしました。コピーした内容は、下の欄で確認できます。'};
+  const ng=()=>{$('emsg').textContent='自動でコピーできませんでした';$('ecmsg').textContent='自動でコピーできませんでした。下の欄の設定文を選んで、コピーしてください。'};
+  try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}};
 $('edel').onclick=()=>{if(!delArm){delArm=true;$('edel').textContent='本当に削除する';return}
   DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save();needSetup=true;renderRoster()};
 // preview
