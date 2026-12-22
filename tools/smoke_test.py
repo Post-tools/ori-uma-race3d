@@ -96,6 +96,16 @@ async def main():
         await page.click("#tabs button[data-t=param]")
         await page.screenshot(path=SHOTS / "6_param.png")
 
+        # 障害コース(4000m)
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#surf", "障害")
+        await page.select_option("#dist", "4000")
+        await page.click("#torace")
+        await page.click("#go")
+        await page.wait_for_timeout(3000)
+        print("障害コース:", await page.inner_text("#sub"))
+        await page.screenshot(path=SHOTS / "7_jump.png")
+
         # 元に戻す(景色・ダイスモード)
         await page.click("#tabs button[data-t=entry]")
         await page.select_option("#sky", "昼")

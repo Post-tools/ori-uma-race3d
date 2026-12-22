@@ -48,6 +48,8 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #top>div{padding:7px 12px}
 #ttl{font-size:15px;font-weight:800}#sub{font-size:12px;opacity:.8}
 #rem{font-weight:800;font-size:20px;color:var(--ac);text-align:right}#tm{font-size:12px;text-align:right;opacity:.85}
+#sub,#rem{white-space:nowrap}#top>div:first-child{min-width:0}#sub{overflow:hidden;text-overflow:ellipsis}#top>div:last-child{flex:none}
+@media(max-width:420px){#top>div{padding:7px 10px}#sub{font-size:11px}#rem{font-size:17px}}
 #rankw{position:fixed;left:10px;top:calc(var(--st) + 128px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
 #rank{list-style:none;margin:0;padding:0}
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
@@ -161,10 +163,10 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 </style>
 <div id="v_entry" class="view" hidden><div class="wrap">
 <h2>出走表</h2><p class="n">登録ウマ娘から出走する子を選びます(2〜18人)。並び順がそのまま馬番になります。</p>
-<div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option></select></div>
+<div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option><option value="4000">4000m</option></select></div>
 <div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option><option>夜</option></select></div>
 <div class="pr"><label for="wx">天気</label><select id="wx"><option>晴れ</option><option>雨</option></select></div>
-<div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option></select></div>
+<div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option><option value="障害">障害(芝)</option></select></div>
 <h3 id="eth">出走メンバー</h3>
 <ol id="elist" style="list-style:none;margin:0;padding:0"></ol>
 <div class="row" style="margin-top:8px"><button id="shuf" class="s">枠順をシャッフル</button><button id="clr" class="s">全員外す</button></div>
@@ -243,10 +245,10 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
-<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
+<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200・4000m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
 <li><strong>景色</strong>:昼・夕焼け・夜</li>
 <li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
-<li><strong>コース</strong>:芝・ダート。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
+<li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
 
@@ -588,6 +590,23 @@ function buildGate(s,n,gs){
   for(let i=0;i<=n;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(0.16,4.4,2.4),gm);p.position.set(-((0.9-gs/2+i*gs)-dc),2.2,0);gate.add(p)}
   pos(s,dc,tmp);pos(s+0.6,dc,tmp2);gate.position.copy(tmp);gate.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);scene.add(gate);
 }
+// 障害コース。残り300m・500m…と200mごとに、生け垣と柵を交互に置く(ハロン棒の中間)。スタート地点とゴール直後は空けておく
+let hurdles=null,hurS=[];
+const HMAT={hedge:std(0x1f5a2a),brush:std(0x4f8f3c),base:std(0x7a5534)};
+function buildHurdles(s0){
+  if(hurdles){scene.remove(hurdles);hurdles.traverse(o=>{if(o.geometry)o.geometry.dispose()})}hurdles=null;hurS=[];
+  if(DB.entry.surface!=='障害')return;hurdles=new THREE.Group();
+  const box=(g,w,h,t,y,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,t),m);b.position.y=y;b.castShadow=b.receiveShadow=true;g.add(b);return b};
+  for(let m=300,k=0;m<=1700;m+=200,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
+    const g=new THREE.Group(),w=W+1.2;
+    if(k%2===0){box(g,w,0.35,1.3,0.175,HMAT.base);box(g,w,0.75,0.9,0.7,HMAT.hedge);box(g,w,0.2,0.7,1.15,HMAT.brush)}
+    else{for(const y of [0.35,0.75,1.15])box(g,w,0.16,0.16,y,white);for(let i=0;i<=8;i++)box(g,0.2,1.25,0.2,0.625,HMAT.base).position.x=(i/8-0.5)*w}
+    pos(s,W/2,tmp);pos(s+0.6,W/2,tmp2);g.position.copy(tmp);g.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);hurdles.add(g);hurS.push(s)}
+  scene.add(hurdles)}
+// 1周の中で、b から見た a の位置(前が+、後ろが−)
+function lapGap(a,b){return ((a-b+P/2)%P+P)%P-P/2}
+// 障害の前後にいる間の跳んでいる度合い(0〜1)。見た目だけに使い、速度や着順には使わない。q は空中のどのあたりか(-1踏み切り〜1着地)
+function jumpAt(s,v){const J=Math.max(2.2,Math.min(4.5,0.3*v));for(const h of hurS){const q=lapGap(s,h)/J;if(q>-1&&q<1)return {j:1-q*q,q}}return null}
 function marker(i){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=gc(i)[0];x.beginPath();x.arc(64,64,54,0,7);x.fill();
   x.fillStyle=gc(i)[1];x.font=`800 ${i<9?72:56}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,64,68);
@@ -598,7 +617,7 @@ function setup(){
   const list=entrants().slice(0,18);NRUN=list.length;$('res').hidden=true;
   $('empty').hidden=list.length>=2;$('bar').hidden=$('rankw').hidden=list.length<2;
   t=0;finished=[];state='ready';focus=null;$('go').textContent='スタート';
-  if(list.length<2){$('sub').textContent='出走メンバーがいません';ui();return}
+  if(list.length<2){$('sub').textContent='出走メンバーがいません';buildHurdles(FIN);ui();return}
   const dist=+DB.entry.dist;RACE=dist/M;const s0=FIN-RACE,gs=NRUN<=10?1.7:1.3;DMrun=!!DB.entry.diceOn;
   list.forEach((u,i)=>{const m=makeRunner(lookFull(u));
     const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:board2((i+1)+' '+u.name,gc(i)[0],gc(i)[1],512,112,52),depthWrite:false}));lab.position.y=4.6;lab.scale.set(3.4,0.74,1);m.g.add(lab);
@@ -606,7 +625,7 @@ function setup(){
     const st=u.style==='ランダム'||!STYK.includes(u.style)?STYK[Math.floor(Math.random()*STYK.length)]:u.style;
     runners.push({...m,lab,mk,no:i+1,id:u.id,name:u.name,style:st,s0,dist:0,v:0,d,dT:d,ab:1-PR.form+Math.random()*2*PR.form,noise:0,kick:Math.random()*PR.kick,fade:Math.random()<PR.fadeP?Math.random()*PR.fade:0,phase:Math.random()*6,done:false,time:0})});
   if(DMrun){const T1=RACE/PR.base*1.03+0.6;for(const o of diceCalc(list.map(u=>DB.entry.dice[u.id]),DB.entry.diceScale,list.length)){const r=runners[o.i];r.T=T1+o.cum*BAMI/PR.base;r.rank=o.rank;r.mt=o.m===null?'':mtxt(o.m);r.val=o.v;r.fade=0;r.kick=PR.kick*0.5}}
-  buildGate(s0,list.length,gs);
+  buildGate(s0,list.length,gs);buildHurdles(s0);
   for(const r of runners)pose(r,0);
   updBoards();
   $('sub').textContent=(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
@@ -635,7 +654,10 @@ function pose(r,dt){
   const s=r.s0+r.dist;pos(s,r.d,tmp);pos(s+0.6,r.d,tmp2);
   r.g.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);
   const k=Math.min(1,r.v/6);r.phase+=r.v*dt*0.6;animRig(r,r.phase,k);
-  r.g.position.set(tmp.x,Math.abs(Math.sin(r.phase))*0.18*k,tmp.z);
+  const jp=hurS.length?jumpAt(s,r.v):null;let y=Math.abs(Math.sin(r.phase))*0.18*k;
+  if(jp){const b=Math.min(1,jp.j*2.5),mix=(o,x)=>{o.rotation.x+=(x-o.rotation.x)*b};y=y*(1-b)+2.1*jp.j;
+    mix(r.legL,-1.15);mix(r.legR,1.05);mix(r.armL,0.9);mix(r.armR,-1.1);mix(r.rig,0.2+0.18*jp.q)}
+  r.g.position.set(tmp.x,y,tmp.z);
   const cd=camera.position.distanceTo(r.g.position),near=cd<45;r.lab.visible=near;r.mk.visible=!near;if(!near){const sc=cd*0.03;r.mk.scale.set(sc,sc,1)}
 }
 // 名前札の重なり防止: カメラに近い子から順に札を置き、先に置いた札と画面上で重なるときは1段ずつ上へずらす(最大3段)
