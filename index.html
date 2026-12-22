@@ -54,8 +54,8 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
 #rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank b{width:1.4em;text-align:right;flex:none}
 #bar #camPrev,#bar #camNext{padding:0 12px;min-width:0}
-@media(max-width:520px){#bar{gap:4px;padding:6px;flex-wrap:nowrap}#bar button{padding:0 8px;font-size:13px;flex:0 1 auto;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
 #bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
+@media(max-width:520px){#bar{gap:4px;padding:6px}#bar button{padding:0 8px;font-size:13px;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
 #empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px;width:min(90vw,360px);text-align:center}
 #res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,460px);max-height:76vh;overflow:auto;padding:16px}
 #res h2{margin:0 0 8px;font-size:18px}
@@ -244,7 +244,9 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
 <li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
-<li><strong>景色</strong>:昼・夕焼け</li>
+<li><strong>景色</strong>:昼・夕焼け・夜</li>
+<li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
+<li><strong>コース</strong>:芝・ダート。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
 
@@ -256,6 +258,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
 <li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
+<li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。選んだ子の足元には光の輪が出ます(俯瞰では出ません)</li>
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
 
