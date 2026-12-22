@@ -263,7 +263,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
 <li>同じ値は同着、空欄の子は値のある子より後ろになります</li>
 <li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
-<li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます</li>
+<li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます(値は全角の数字でも読み取れます)</li>
 <li>途中は脚質らしく走り、最後に結果どおりにゴールします</li>
 </ul>
 <div class="tip">ダイスの振れ幅が大きい企画では「1点あたりの着差」を小さく(0.1など)すると、着差が開きすぎません。</div>
@@ -522,7 +522,7 @@ function lookFromLine(L){return Object.keys(L).length?{...DEFLOOK,tip:L.hair||DE
 function parseLine(line){
   const tk=line.trim().split(/[\s　]+/).filter(Boolean),it={style:'ランダム',look:{}},nm=[];
   for(const w of tk){const m=w.match(/^([^:：]+)[:：](.+)$/);
-    if(m&&m[1]==='値'){it.val=m[2]}
+    if(m&&m[1]==='値'){it.val=m[2].replace(/[０-９．－]/g,c=>c==='．'?'.':c==='－'?'-':String.fromCharCode(c.charCodeAt(0)-0xFEE0))}
     else if(m&&KEY[m[1]]){const k=KEY[m[1]];if(m[2]==='なし'){if(OPT.has(k))it.look[k]=null}else if(k==='cut'){if(['ショート','ポニー','ロング'].includes(m[2]))it.look.cut=m[2]}else{const c=colv(m[2]);if(c){if(k==='legs')it.look.legL=it.look.legR=hex6(c);else it.look[k]=hex6(c)}}}
     else if(/^(大逃げ|逃げ|先行|差し|追込|追い込み)$/.test(w))it.style=w.replace('追い込み','追込');
     else if(!m)nm.push(w)}
@@ -753,6 +753,7 @@ $('dmode').onchange=e=>{DB.entry.diceOn=e.target.checked;chg();renderEntry()};
 $('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.entry.diceScale=Math.min(5,v);chg();dprev()}};
 $('torace').onclick=()=>show('race');
 $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.trim());if(!lines.length){$('ebmsg').textContent='参加者を1行に1人ずつ入れてください';return}
+  if(!lines.some(l=>parseLine(l).name)){$('ebmsg').textContent='名前の入った行が見つかりませんでした';return}
   if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0;
   for(const l of lines){const p=parseLine(l);if(!p.name)continue;let u=DB.roster.find(r=>r.name===p.name);
     if(!u){u={id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)};DB.roster.push(u);reg++}
