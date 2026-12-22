@@ -99,7 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;t
 <textarea id="exp" readonly aria-label="書き出した設定文" style="margin-top:6px" hidden></textarea>
 <h3>設定文でまとめて登録</h3>
 <p class="n">「スパークダーター 逃げ 髪:明るい茶 服:黄 …」のような設定文を、1行に1人ずつ貼って登録します。名前だけの行は、見た目がおまかせになります。</p>
-<details class="more"><summary>くわしく</summary><p>見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン:なし</li><li>髪型:ショート</li></ul><p>設定文は、ほかの人から受け取ったり、画像を読めるAIに作ってもらったりできます(遊び方ガイドの「設定文の書き方」を参照)。</p></details>
+<details class="more"><summary>くわしく</summary><p>見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン・フード:なし</li><li>髪型:ショート</li></ul><p>設定文は、ほかの人から受け取ったり、画像を読めるAIに作ってもらったりできます(遊び方ガイドの「設定文の書き方」を参照)。</p></details>
 <textarea id="bulk" aria-label="設定文(1行に1人)"></textarea>
 <div class="row" style="margin-top:6px"><button id="bulkgo" class="s">設定文から登録する</button><span id="bmsg" style="font-size:13px;color:var(--ac)"></span></div>
 </div>
@@ -176,7 +176,7 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 <button id="newrun" class="m" style="width:100%;margin-top:10px">+ 新しく登録して出走させる</button>
 <h3>参加者をまとめて登録</h3>
 <p class="n">名前か設定文を1行に1人ずつ書くと、全員が出走メンバーに入ります。「値:65」と書くと、ダイスの合計値も入ります。</p>
-<details class="more"><summary>くわしく</summary><p>名前だけの子は、見た目がおまかせになります。登録済みの名前は、登録済みのデータを使います。設定文で見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン:なし</li><li>髪型:ショート</li></ul></details>
+<details class="more"><summary>くわしく</summary><p>名前だけの子は、見た目がおまかせになります。登録済みの名前は、登録済みのデータを使います。設定文で見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン・フード:なし</li><li>髪型:ショート</li></ul></details>
 <textarea id="ebulk" aria-label="参加者の一覧(1行に1人)" style="height:140px" placeholder="(書き方の例)&#10;スパークダーター 値:65&#10;ユキノシズク 差し 値:58&#10;ベニカガリ"></textarea>
 <style>
 .opt{display:flex;gap:10px;align-items:flex-start;background:var(--pn);border:2px solid transparent;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
@@ -231,7 +231,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>新しく登録する</strong>:名前・脚質・髪型・色を決めて「保存」。上のプレビューで3Dの姿を確かめながら編集できます</li>
 <li><strong>見た目をおまかせで決める</strong>:選択するたびに、髪型と色がランダムに変わります。「脚質も決める」にチェックすると、脚質も5種類から1つ選ばれます。「保存」を押すまでは登録されないので、気に入るまで何度でも選び直せます。名前は変わりません</li>
 <li><strong>編集</strong>:一覧のカードを選択。削除は「削除」を2回押すと確定します</li>
-<li><strong>柄・靴の縁・リボン</strong>:「あり」にチェックしたときだけ付きます</li>
+<li><strong>柄・靴の縁・リボン・フード</strong>:「あり」にチェックしたときだけ付きます</li>
 <li><strong>右脚・左脚</strong>:本人から見た左右です(正面から見ると逆)</li>
 </ul>
 <p><strong>参照画像から色を取る(スポイト)</strong></p>
@@ -297,9 +297,10 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li>先頭に名前。そのあとは順番自由で、スペース(半角・全角どちらでも)で区切る</li>
 <li><strong>脚質</strong>:大逃げ・逃げ・先行・差し・追込(書かなければランダム)</li>
-<li><strong>項目</strong>:髪・毛先・服・柄・下(スカート)・手・右脚・左脚・脚(両脚)・靴・靴の縁・リボン</li>
+<li><strong>項目</strong>:髪・毛先・服・柄・下(スカート)・手・右脚・左脚・脚(両脚)・靴・靴の縁・リボン・フード</li>
 <li><strong>髪型</strong>:ショート・ポニー・ロング</li>
-<li><strong>柄・靴の縁・リボン</strong>:付けないときは <code>リボン:なし</code> のように書く</li>
+<li><strong>柄・靴の縁・リボン・フード</strong>:付けないときは <code>リボン:なし</code> のように書く(フードは、書かなければ付きません)</li>
+<li><strong>フード</strong>:頭にかぶったフードの色。<code>フード:#2f5a35</code> のように書く。耳はフードの外に出ます</li>
 <li><strong>書かなかった項目</strong>:髪:茶・服と下:青・手:肌・脚と靴:濃い紺・柄などは「なし」・髪型:ショートになります(毛先は髪と同じ色)。名前だけの行は、見た目がおまかせになります</li>
 <li><strong>色の名前</strong>:黒・白・赤・青・紺・水色・黄・緑・橙・桃・紫・茶・明るい茶・栗毛・鹿毛・金・銀・芦毛・灰・肌。それ以外は <code>#ff8800</code> のような色コード</li>
 </ul>
@@ -316,7 +317,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 形式:名前 脚質 項目:色 … 髪型:○○
 名前:(ここに名前)
 脚質:大逃げ・逃げ・先行・差し・追込のどれか(なければ省略)
-項目:髪・毛先・服・柄・下・手・右脚・左脚・靴・靴の縁・リボン(ないものは書かない)
+項目:髪・毛先・服・柄・下・手・右脚・左脚・靴・靴の縁・リボン・フード(ないものは書かない。フードは頭にかぶっているときだけ)
 色:#rrggbb の色コードで書く
 髪型:ショート・ポニー・ロングのどれか
 右脚・左脚は本人から見た左右。説明は不要で、1行だけ答えてください。</pre>
@@ -523,13 +524,19 @@ function makeRunner(a){
   add(new THREE.SphereGeometry(0.47,18,14,0,Math.PI*2,0,Math.PI*0.56),hm,0,3.12,-0.02);
   add(new THREE.SphereGeometry(0.45,16,12),hm,0,3.03,-0.1);
   const open=(r1,r2,h,mat,y)=>add(new THREE.CylinderGeometry(r1,r2,h,20,1,true,Math.PI*0.2,Math.PI*1.6),mat,0,y,0);
-  if(a.cut==='ロング'){open(0.47,0.5,0.25,hmD,2.98);open(0.5,0.52,0.75,tmD,2.5)}
+  // フード(a.hood):頭の上と後ろを覆う球の殻。顔の前(+z側)は開けておく。体(rig)に付けたままで、別の動きは付けない
+  // フードがあるときは、下に出る髪をフードの縁より内側から出し、耳とリボンをフードの外側に出す
+  const hd=a.hood;
+  if(hd){const hc=std(hd);hc.side=THREE.DoubleSide;const gap=Math.PI*0.36;
+    add(new THREE.SphereGeometry(0.56,24,16,Math.PI/2+gap,Math.PI*2-gap*2,0,Math.PI*0.64),hc,0,3.12,-0.06)}
+  if(hd){if(a.cut==='ロング')open(0.44,0.52,0.82,tmD,2.53);else open(0.44,0.5,0.24,tmD,2.8)}
+  else if(a.cut==='ロング'){open(0.47,0.5,0.25,hmD,2.98);open(0.5,0.52,0.75,tmD,2.5)}
   else{open(0.47,0.51,0.2,hmD,3.0);open(0.51,0.55,0.3,tmD,2.78)}
-  for(const s of[-1,1]){const e=add(new THREE.ConeGeometry(0.14,0.42,8),hm,s*0.25,3.58,-0.02);e.rotation.z=-s*0.25}
-  if(a.ribbon){const rm=std(a.ribbon);for(const s of[-1,1]){const w=add(new THREE.ConeGeometry(0.12,0.26,4),rm,0.36+s*0.12,3.45,0.08);w.rotation.z=s*Math.PI/2}add(new THREE.SphereGeometry(0.07,8,6),rm,0.36,3.45,0.08)}
+  for(const s of[-1,1]){const e=add(new THREE.ConeGeometry(0.14,0.42,8),hm,s*0.25,hd?3.83:3.58,-0.02);e.rotation.z=-s*0.25}
+  if(a.ribbon){const rm=std(a.ribbon),rx=hd?0.4:0.36,ry=hd?3.5:3.45,rz=hd?0.1:0.08;for(const s of[-1,1]){const w=add(new THREE.ConeGeometry(0.12,0.26,4),rm,rx+s*0.12,ry,rz);w.rotation.z=s*Math.PI/2}add(new THREE.SphereGeometry(0.07,8,6),rm,rx,ry,rz)}
   const piv=(x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);rig.add(p);return p};
   const legL=piv(0.2,1.5,0),legR=piv(-0.2,1.5,0),armL=piv(0.55,2.65,0),armR=piv(-0.55,2.65,0),tail=piv(0,1.75,-0.4);
-  if(a.cut==='ポニー'){const pt=piv(0,3.2,-0.42);add(new THREE.CapsuleGeometry(0.13,0.7,4,8),hm,0,-0.4,0,pt);pt.rotation.x=0.35}
+  if(a.cut==='ポニー'){const pt=hd?piv(0,2.95,-0.36):piv(0,3.2,-0.42);add(new THREE.CapsuleGeometry(0.13,0.7,4,8),hm,0,-0.4,0,pt);pt.rotation.x=hd?0.7:0.35}
   for(const [p,c] of[[legL,a.legL],[legR,a.legR]]){add(new THREE.CapsuleGeometry(0.17,0.95,4,8),std(c),0,-0.6,0,p);add(new THREE.CapsuleGeometry(0.2,0.3,4,8),bt,0,-1.15,0.03,p);
     if(a.trim){const r=add(new THREE.TorusGeometry(0.2,0.035,6,16),std(a.trim),0,-0.9,0.03,p);r.rotation.x=Math.PI/2}}
   for(const p of[armL,armR]){add(new THREE.CapsuleGeometry(0.13,0.7,4,8),jk,0,-0.42,0,p);add(new THREE.SphereGeometry(0.13,10,8),std(a.hand),0,-0.9,0,p)}
@@ -538,12 +545,12 @@ function makeRunner(a){
 }
 
 const CN={'黒':'#222226','白':'#f4f4f4','赤':'#d7322f','青':'#2557d6','紺':'#1f2f63','水色':'#6cc4ee','黄':'#f2cf1d','緑':'#2a9a4c','橙':'#ef8a1b','オレンジ':'#ef8a1b','桃':'#f48fb8','ピンク':'#f48fb8','紫':'#7a4bb0','茶':'#8a5a3a','明るい茶':'#b98a5e','栗毛':'#9a6038','鹿毛':'#6b3f24','金':'#d9b45a','銀':'#c8ccd4','芦毛':'#d5d8dd','灰':'#8a8f98','肌':'#f3d2b8'};
-const KEY={'髪':'hair','毛先':'tip','服':'jacket','柄':'stripe','下':'skirt','スカート':'skirt','靴':'boot','靴の縁':'trim','リボン':'ribbon','手':'hand','右脚':'legR','左脚':'legL','脚':'legs','髪型':'cut'};
+const KEY={'髪':'hair','毛先':'tip','服':'jacket','柄':'stripe','下':'skirt','スカート':'skirt','靴':'boot','靴の縁':'trim','リボン':'ribbon','フード':'hood','手':'hand','右脚':'legR','左脚':'legL','脚':'legs','髪型':'cut'};
 const colv=v=>/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)?v:CN[v];
 // ---- data ----
-const LOOKK=[['hair','髪'],['tip','毛先'],['jacket','服'],['stripe','柄'],['skirt','下'],['hand','手'],['legR','右脚'],['legL','左脚'],['boot','靴'],['trim','靴の縁'],['ribbon','リボン']];
-const OPT=new Set(['stripe','trim','ribbon']);
-const DEFLOOK={hair:'#8a5a3a',tip:'#8a5a3a',jacket:'#2557d6',stripe:null,skirt:'#2557d6',hand:'#f3d2b8',legL:'#23243a',legR:'#23243a',boot:'#23243a',trim:null,ribbon:null,cut:'ショート'};
+const LOOKK=[['hair','髪'],['tip','毛先'],['jacket','服'],['stripe','柄'],['skirt','下'],['hand','手'],['legR','右脚'],['legL','左脚'],['boot','靴'],['trim','靴の縁'],['ribbon','リボン'],['hood','フード']];
+const OPT=new Set(['stripe','trim','ribbon','hood']);
+const DEFLOOK={hair:'#8a5a3a',tip:'#8a5a3a',jacket:'#2557d6',stripe:null,skirt:'#2557d6',hand:'#f3d2b8',legL:'#23243a',legR:'#23243a',boot:'#23243a',trim:null,ribbon:null,hood:null,cut:'ショート'};
 // おまかせの見た目。髪は髪らしい色を多めに、服ははっきりした色から選ぶ
 const pickR=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
 function randLook(){const c=n=>CN[n];
@@ -733,7 +740,7 @@ function renderRoster(){$('rlist').hidden=false;$('ed').hidden=true;edit=null;fr
 $('cards').onclick=e=>{const b=e.target.closest('.card');if(b)openEd(byId(b.dataset.id))};
 $('add').onclick=()=>openEd(null);
 function lineOf(u){const l=lookFull(u),p=[u.name.replace(/[:：]/g,'')];if(u.style&&u.style!=='ランダム')p.push(u.style);
-  for(const [k,lb] of LOOKK)if(l[k])p.push(lb+':'+hex6(l[k]));else if(OPT.has(k))p.push(lb+':なし');p.push('髪型:'+(l.cut||'ショート'));return p.join(' ')}
+  for(const [k,lb] of LOOKK)if(l[k])p.push(lb+':'+hex6(l[k]));else if(OPT.has(k)&&k!=='hood')p.push(lb+':なし');p.push('髪型:'+(l.cut||'ショート'));return p.join(' ')}
 async function copyOut(txt,msgEl){$('exp').value=txt;$('exp').hidden=false;
   try{await navigator.clipboard.writeText(txt);msgEl.textContent='コピーしました'}catch(e){msgEl.textContent='自動でコピーできませんでした。一覧画面の欄から選んでコピーしてください'}}
 $('expall').onclick=()=>copyOut(DB.roster.map(lineOf).join('\n'),$('xmsg'));
