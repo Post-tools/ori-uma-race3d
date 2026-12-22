@@ -48,6 +48,8 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #top>div{padding:7px 12px}
 #ttl{font-size:15px;font-weight:800}#sub{font-size:12px;opacity:.8}
 #rem{font-weight:800;font-size:20px;color:var(--ac);text-align:right}#tm{font-size:12px;text-align:right;opacity:.85}
+#sub,#rem{white-space:nowrap}#top>div:first-child{min-width:0}#sub{overflow:hidden;text-overflow:ellipsis}#top>div:last-child{flex:none}
+@media(max-width:420px){#top>div{padding:7px 10px}#sub{font-size:11px}#rem{font-size:17px}}
 #rankw{position:fixed;left:10px;top:calc(var(--st) + 128px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
 #rank{list-style:none;margin:0;padding:0}
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
@@ -626,7 +628,7 @@ function setup(){
   buildGate(s0,list.length,gs);buildHurdles(s0);
   for(const r of runners)pose(r,0);
   updBoards();
-  $('sub').textContent=(DB.entry.surface==='障害'?'芝・障害':DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
+  $('sub').textContent=(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
   ui();
 }
 function step(dt){
