@@ -527,16 +527,18 @@ function makeRunner(a){
   // フード(a.hood):頭の上と後ろを覆う球の殻。顔の前(+z側)は開けておく。体(rig)に付けたままで、別の動きは付けない
   // フードがあるときは、下に出る髪をフードの縁より内側から出し、耳とリボンをフードの外側に出す
   const hd=a.hood;
-  if(hd){const hc=std(hd);hc.side=THREE.DoubleSide;const gap=Math.PI*0.36;
+  if(hd){const hc=std(hd);hc.side=THREE.DoubleSide;const gap=Math.PI*0.3;
     add(new THREE.SphereGeometry(0.56,24,16,Math.PI/2+gap,Math.PI*2-gap*2,0,Math.PI*0.64),hc,0,3.12,-0.06)}
   if(hd){if(a.cut==='ロング')open(0.44,0.52,0.82,tmD,2.53);else open(0.44,0.5,0.24,tmD,2.8)}
   else if(a.cut==='ロング'){open(0.47,0.5,0.25,hmD,2.98);open(0.5,0.52,0.75,tmD,2.5)}
   else{open(0.47,0.51,0.2,hmD,3.0);open(0.51,0.55,0.3,tmD,2.78)}
   for(const s of[-1,1]){const e=add(new THREE.ConeGeometry(0.14,0.42,8),hm,s*0.25,hd?3.83:3.58,-0.02);e.rotation.z=-s*0.25}
-  if(a.ribbon){const rm=std(a.ribbon),rx=hd?0.4:0.36,ry=hd?3.5:3.45,rz=hd?0.1:0.08;for(const s of[-1,1]){const w=add(new THREE.ConeGeometry(0.12,0.26,4),rm,rx+s*0.12,ry,rz);w.rotation.z=s*Math.PI/2}add(new THREE.SphereGeometry(0.07,8,6),rm,rx,ry,rz)}
+  // リボン:フードがあるときはフードの表面に乗せ、フードの丸みに沿って少し傾ける(フードに埋もれないように)
+  if(a.ribbon){const rm=std(a.ribbon),rb=new THREE.Group();rig.add(rb);if(hd){rb.position.set(0.44,3.53,0.11);rb.rotation.z=-0.75}else rb.position.set(0.36,3.45,0.08);
+    for(const s of[-1,1]){const w=add(new THREE.ConeGeometry(0.12,0.26,4),rm,s*0.12,0,0,rb);w.rotation.z=s*Math.PI/2}add(new THREE.SphereGeometry(0.07,8,6),rm,0,0,0,rb)}
   const piv=(x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);rig.add(p);return p};
   const legL=piv(0.2,1.5,0),legR=piv(-0.2,1.5,0),armL=piv(0.55,2.65,0),armR=piv(-0.55,2.65,0),tail=piv(0,1.75,-0.4);
-  if(a.cut==='ポニー'){const pt=hd?piv(0,2.95,-0.36):piv(0,3.2,-0.42);add(new THREE.CapsuleGeometry(0.13,0.7,4,8),hm,0,-0.4,0,pt);pt.rotation.x=hd?0.7:0.35}
+  if(a.cut==='ポニー'){const pt=hd?piv(0,2.95,-0.33):piv(0,3.2,-0.42);add(new THREE.CapsuleGeometry(0.13,0.7,4,8),hm,0,-0.4,0,pt);pt.rotation.x=hd?0.55:0.35}
   for(const [p,c] of[[legL,a.legL],[legR,a.legR]]){add(new THREE.CapsuleGeometry(0.17,0.95,4,8),std(c),0,-0.6,0,p);add(new THREE.CapsuleGeometry(0.2,0.3,4,8),bt,0,-1.15,0.03,p);
     if(a.trim){const r=add(new THREE.TorusGeometry(0.2,0.035,6,16),std(a.trim),0,-0.9,0.03,p);r.rotation.x=Math.PI/2}}
   for(const p of[armL,armR]){add(new THREE.CapsuleGeometry(0.13,0.7,4,8),jk,0,-0.42,0,p);add(new THREE.SphereGeometry(0.13,10,8),std(a.hand),0,-0.9,0,p)}
