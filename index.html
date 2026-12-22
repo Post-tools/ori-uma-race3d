@@ -53,7 +53,9 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
 #rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank b{width:1.4em;text-align:right;flex:none}
+#bar #camPrev,#bar #camNext{padding:0 12px;min-width:0}
 #bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
+@media(max-width:520px){#bar{gap:4px;padding:6px}#bar button{padding:0 8px;font-size:13px;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
 #empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px;width:min(90vw,360px);text-align:center}
 #res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,460px);max-height:76vh;overflow:auto;padding:16px}
 #res h2{margin:0 0 8px;font-size:18px}
@@ -63,7 +65,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;t
 <div id="top"><div class="g"><div id="ttl">3Dレース場</div><div id="sub"></div></div><div class="g"><div id="rem">発走前</div><div id="tm">0:00.0</div></div></div>
 <div id="rankw" class="g"><button id="rtg" type="button"></button><ol id="rank"></ol></div>
 <div id="empty" class="g" hidden><p style="margin:0 0 12px">出走表で2人以上を選ぶと、ここでレースができます。</p><button class="m" data-go="entry">出走表へ</button></div>
-<div id="bar" class="g"><button id="go" class="m">スタート</button><button id="reset">リセット</button><button id="cam">カメラ:俯瞰</button><button id="spd">×1</button></div>
+<div id="bar" class="g"><button id="go" class="m">スタート</button><button id="reset">リセット</button><button id="camPrev" aria-label="前の順位の子を映す" title="前の順位の子を映す">◀</button><button id="cam">カメラ:俯瞰</button><button id="camNext" aria-label="後ろの順位の子を映す" title="後ろの順位の子を映す">▶</button><button id="spd">×1</button></div>
 <div id="res" class="g" hidden><h2>レース結果</h2><table><thead><tr id="rh"></tr></thead><tbody id="rt"></tbody></table>
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="rclose">閉じる</button><button id="again" class="m">もう一度</button></div></div>
 </div>
@@ -160,7 +162,9 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 <div id="v_entry" class="view" hidden><div class="wrap">
 <h2>出走表</h2><p class="n">登録ウマ娘から出走する子を選びます(2〜18人)。並び順がそのまま馬番になります。</p>
 <div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option></select></div>
-<div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option></select></div>
+<div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option><option>夜</option></select></div>
+<div class="pr"><label for="wx">天気</label><select id="wx"><option>晴れ</option><option>雨</option></select></div>
+<div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option></select></div>
 <h3 id="eth">出走メンバー</h3>
 <ol id="elist" style="list-style:none;margin:0;padding:0"></ol>
 <div class="row" style="margin-top:8px"><button id="shuf" class="s">枠順をシャッフル</button><button id="clr" class="s">全員外す</button></div>
@@ -240,7 +244,9 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
 <li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
-<li><strong>景色</strong>:昼・夕焼け</li>
+<li><strong>景色</strong>:昼・夕焼け・夜</li>
+<li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
+<li><strong>コース</strong>:芝・ダート。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
 
@@ -252,6 +258,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
 <li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
+<li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。選んだ子の足元には光の輪が出ます(俯瞰では出ません)</li>
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
 
@@ -399,14 +406,21 @@ scene.add(sun);
 const skyGeo=new THREE.SphereGeometry(900,40,20),skyMesh=new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));scene.add(skyMesh);
 const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(34,40),new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false}));scene.add(sunDisc);
 const SKY={'昼':{st:[[0,0xd6eefa],[0.18,0x9fd0f2],[0.6,0x4f97dc]],fog:0xbfe2f5,hs:0xe2f3ff,hg:0x5a7a48,hi:1.0,sc:0xffffff,si:1.7,sp:[90,160,70],disc:false},
- '夕焼け':{st:[[0,0xffc27a],[0.1,0xff9560],[0.26,0xe36f86],[0.5,0x7a58a6],[0.85,0x2e3270]],fog:0xf2b08a,hs:0xffd2b0,hg:0x6a5070,hi:1.0,sc:0xffb070,si:1.9,sp:[-230,42,-170],disc:true}};
-function setSky(k){const S=SKY[k]||SKY['昼'],p=skyGeo.attributes.position,cols=[],c=new THREE.Color(),a=new THREE.Color(),b=new THREE.Color();
+ '夕焼け':{st:[[0,0xffc27a],[0.1,0xff9560],[0.26,0xe36f86],[0.5,0x7a58a6],[0.85,0x2e3270]],fog:0xf2b08a,hs:0xffd2b0,hg:0x6a5070,hi:1.0,sc:0xffb070,si:1.9,sp:[-230,42,-170],disc:true},
+ '夜':{st:[[0,0x2b3756],[0.12,0x172140],[0.5,0x080d1e]],fog:0x141c30,hs:0x9fb0dd,hg:0x2a3438,hi:0.75,sc:0xc9d8ff,si:0.85,sp:[-160,150,-130],disc:true,dc:0xf3f0dc,stars:true}};
+// 星(夜だけ表示)
+const stars=(()=>{const n=700,pa=[];for(let i=0;i<n;i++){const u=Math.random()*Math.PI*2,v=0.08+Math.random()*0.9,r=850;pa.push(r*Math.cos(u)*Math.sqrt(1-v*v),r*v,r*Math.sin(u)*Math.sqrt(1-v*v))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));m.visible=false;scene.add(m);return m})();
+// 景色 k(昼/夕焼け/夜)と雨 rain(true/false)。雨のときは空と霧を灰色に寄せ、日差しを弱める
+function setSky(k,rain){const S=SKY[k]||SKY['昼'],p=skyGeo.attributes.position,cols=[],c=new THREE.Color(),a=new THREE.Color(),b=new THREE.Color(),gray=new THREE.Color(0x6f7782);
   for(let i=0;i<p.count;i++){const h=Math.max(0,p.getY(i)/900);let j=0;while(j<S.st.length-1&&h>S.st[j+1][0])j++;
-    if(j>=S.st.length-1)c.setHex(S.st[j][1]);else{const [h0,c0]=S.st[j],[h1,c1]=S.st[j+1];c.copy(a.setHex(c0)).lerp(b.setHex(c1),(h-h0)/(h1-h0))}cols.push(c.r,c.g,c.b)}
+    if(j>=S.st.length-1)c.setHex(S.st[j][1]);else{const [h0,c0]=S.st[j],[h1,c1]=S.st[j+1];c.copy(a.setHex(c0)).lerp(b.setHex(c1),(h-h0)/(h1-h0))}if(rain)c.lerp(gray,0.6);cols.push(c.r,c.g,c.b)}
   skyGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
-  scene.fog.color.setHex(S.fog);scene.background.setHex(S.fog);hemi.color.setHex(S.hs);hemi.groundColor.setHex(S.hg);hemi.intensity=S.hi;
-  sun.color.setHex(S.sc);sun.intensity=S.si;sun.position.set(...S.sp);
-  sunDisc.visible=S.disc;sunDisc.position.set(...S.sp).normalize().multiplyScalar(860);sunDisc.position.y=Math.max(sunDisc.position.y,60);sunDisc.lookAt(0,0,0)}
+  scene.fog.color.setHex(S.fog);if(rain)scene.fog.color.lerp(gray,0.6);scene.background.copy(scene.fog.color);scene.fog.near=rain?110:280;scene.fog.far=rain?520:760;
+  hemi.color.setHex(S.hs);hemi.groundColor.setHex(S.hg);hemi.intensity=S.hi*(rain?0.85:1);
+  sun.color.setHex(S.sc);sun.intensity=S.si*(rain?0.45:1);sun.position.set(...S.sp);
+  stars.visible=!!S.stars&&!rain;sunDisc.material.color.setHex(S.dc||0xffd9a0);sunDisc.visible=S.disc&&!rain;sunDisc.position.set(...S.sp).normalize().multiplyScalar(860);sunDisc.position.y=Math.max(sunDisc.position.y,60);sunDisc.lookAt(0,0,0)}
 
 const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const white=std(0xffffff);
@@ -414,6 +428,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),std(0x8cc86e));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
 // track
+let trackMesh=null;
 {const N=480,pa=[],ca=[],na=[],idx=[],c1=new THREE.Color(0x2f8f3e),c2=new THREE.Color(0x3aa64a);
  for(let i=0;i<=N;i++){const s=i/N*P;pos(s,-0.8,tmp);pos(s,W+0.8,tmp2);
   pa.push(tmp.x,0.03,tmp.z,tmp2.x,0.03,tmp2.z);na.push(0,1,0,0,1,0);
@@ -421,7 +436,28 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));
  g.setAttribute('normal',new THREE.Float32BufferAttribute(na,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ca,3));g.setIndex(idx);
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}));m.receiveShadow=true;scene.add(m);}
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}));m.receiveShadow=true;scene.add(m);trackMesh=m;}
+// コースの色。芝は緑の縞、ダートは茶色の縞。雨のときは濡れて暗く、少しつやが出る
+const SURF={'芝':[0x2f8f3e,0x3aa64a],'ダート':[0x9a6a42,0xa8784e]};
+function paintTrack(sf,wet){const [h1,h2]=SURF[sf]||SURF['芝'],c1=new THREE.Color(h1),c2=new THREE.Color(h2),ca=trackMesh.geometry.attributes.color,n=ca.count/2;
+  if(wet){c1.multiplyScalar(0.72);c2.multiplyScalar(0.72)}
+  for(let i=0;i<n;i++){const c=(Math.floor(i/8)%2)?c1:c2;ca.setXYZ(i*2,c.r,c.g,c.b);ca.setXYZ(i*2+1,c.r,c.g,c.b)}
+  ca.needsUpdate=true;trackMesh.material.roughness=wet?0.45:0.9}
+// 雨粒。カメラのまわりの箱の中で線を落とし、下まで来たら上に戻す
+const rainFx=(()=>{const n=1800,B=70,H=55,pa=new Float32Array(n*6);
+  for(let i=0;i<n;i++){const x=(Math.random()*2-1)*B,y=Math.random()*H,z=(Math.random()*2-1)*B;pa.set([x,y,z,x+0.15,y+1.3,z],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pa,3));
+  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xc4d0dc,transparent:true,opacity:.55}));m.frustumCulled=false;m.visible=false;scene.add(m);
+  return {m,update(dt){if(!m.visible)return;m.position.set(camera.position.x,Math.max(0,camera.position.y-30),camera.position.z);
+    const a=g.attributes.position.array,dy=46*dt;for(let i=0;i<n;i++){const j=i*6;a[j+1]-=dy;a[j+4]-=dy;if(a[j+1]<0){a[j+1]+=H;a[j+4]+=H}}g.attributes.position.needsUpdate=true}}})();
+// 出走表の景色・天気・コースをまとめて反映する
+function applyScene(){const E=DB.entry,rain=E.weather==='雨';setSky(E.sky||'昼',rain);paintTrack(E.surface||'芝',rain);rainFx.m.visible=rain}
+// 追いかけている子の足元に出す光の輪
+const spotFx=(()=>{const g=new THREE.Group(),mt=o=>new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,2.0,48),mt(.9)),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),mt(.22));
+  ring.rotation.x=disc.rotation.x=-Math.PI/2;g.add(disc,ring);g.visible=false;scene.add(g);let ph=0;
+  return {update(dt){const r=focus;g.visible=!!r&&camMode!=='free';if(!g.visible)return;ph+=dt*3;
+    g.position.set(r.g.position.x,0.09,r.g.position.z);const k=1+0.08*Math.sin(ph);g.scale.set(k,1,k)}}})();
 // lake
 {const m=new THREE.Mesh(new THREE.CircleGeometry(14,48),new THREE.MeshStandardMaterial({color:0x4aa3d8,roughness:.25}));m.rotation.x=-Math.PI/2;m.scale.set(2.6,1,1);m.position.set(-5,0.04,4);scene.add(m)}
 // rails
@@ -573,7 +609,7 @@ function setup(){
   buildGate(s0,list.length,gs);
   for(const r of runners)pose(r,0);
   updBoards();
-  $('sub').textContent='芝 '+dist+'m・'+list.length+'人'+(DMrun?'・値で着順':'');
+  $('sub').textContent=(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
   ui();
 }
 function step(dt){
@@ -653,6 +689,10 @@ $('spd').onclick=()=>{spd=spd===1?2:spd===2?0.5:1;$('spd').textContent='×'+spd}
 $('rclose').onclick=()=>{$('res').hidden=true};
 $('again').onclick=()=>{setup();state='run';$('go').textContent='一時停止'};
 $('rtg').onclick=()=>{rankFold=!rankFold;ui()};
+// 「◀」「▶」で、追いかける子を今の順位の1つ前・1つ後ろに切り替える(誰も選んでいないときは先頭から)
+function stepFocus(d){const o=standings();if(!o.length)return;const n=o.length;let i=focus?o.indexOf(focus):0;if(i<0)i=0;focus=o[(i+d+n)%n];
+  if(camMode==='free'){camMode='follow';controls.enabled=false;$('cam').textContent='カメラ:追走'}ui()}
+$('camPrev').onclick=()=>stepFocus(-1);$('camNext').onclick=()=>stepFocus(1);
 $('rank').onclick=e=>{const li=e.target.closest('li');if(!li)return;const r=runners[+li.dataset.i];focus=focus===r?null:r;
   if(focus&&camMode==='free'){camMode='follow';controls.enabled=false;$('cam').textContent='カメラ:追走'}ui()};
 
@@ -728,7 +768,7 @@ function pvDraw(dt){const c=$('pv'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)r
 
 // ---- entry ----
 function renderEntry(){
-  const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
+  const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('wx').value=E.weather||'晴れ';$('surf').value=E.surface||'芝';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
   const list=entrants();NRUN=list.length;$('eth').textContent='出走メンバー('+list.length+'/18)';
   $('elist').innerHTML=list.length?list.map((u,i)=>`<li data-id="${esc(u.id)}"><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}<small style="opacity:.65"> ${esc(u.style)}</small></span><button data-a="up" aria-label="上へ">↑</button><button data-a="dn" aria-label="下へ">↓</button><button data-a="rm" aria-label="外す">✕</button></li>`).join(''):'<li style="opacity:.7">まだ誰もいません。下から追加してください。</li>';
   const pool=DB.roster.filter(u=>!E.ids.includes(u.id));
@@ -748,7 +788,9 @@ $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(DB.entr
 $('shuf').onclick=()=>{const a=DB.entry.ids;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
 $('clr').onclick=()=>{DB.entry.ids=[];chg();renderEntry()};
 $('dist').onchange=e=>{DB.entry.dist=+e.target.value;chg()};
-$('sky').onchange=e=>{DB.entry.sky=e.target.value;save();setSky(e.target.value)};
+$('sky').onchange=e=>{DB.entry.sky=e.target.value;save();applyScene()};
+$('wx').onchange=e=>{DB.entry.weather=e.target.value;chg();applyScene()};
+$('surf').onchange=e=>{DB.entry.surface=e.target.value;chg();applyScene()};
 $('dmode').onchange=e=>{DB.entry.diceOn=e.target.checked;chg();renderEntry()};
 $('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.entry.diceScale=Math.min(5,v);chg();dprev()}};
 $('torace').onclick=()=>show('race');
@@ -788,7 +830,7 @@ let portrait=null;
 function rs(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=camera.aspect<1;if(p!==portrait){portrait=p;if(camMode==='free')homeCam()}}
 addEventListener('resize',rs);rs();
-setSky(DB.entry.sky||'昼');
+applyScene();
 $('load').remove();
 const H=window.claude?.hot;
 function start(d){show(d&&['race','roster','entry','param','help'].includes(d.tab)?d.tab:'race');if(d&&d.edit&&d.tab==='roster'){openEd(byId(d.edit.id));Object.assign(edit,d.edit);fillEd();pvBuild()}}
@@ -796,7 +838,7 @@ H?.snapshot?.(()=>({tab,edit}));
 if(H?.ready)H.ready(start);else start(H?.data??{});
 let last=performance.now(),acc=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(tab==='race'){const sd=dt*spd;step(sd);for(const r of runners)pose(r,state==='run'?sd:0);cam(dt);declutter(dt);acc+=dt;if(acc>0.2){acc=0;ui()}renderer.render(scene,camera)}
+  if(tab==='race'){const sd=dt*spd;step(sd);for(const r of runners)pose(r,state==='run'?sd:0);cam(dt);spotFx.update(dt);rainFx.update(dt);declutter(dt);acc+=dt;if(acc>0.2){acc=0;ui()}renderer.render(scene,camera)}
   else if(tab==='roster'&&edit&&pvR)pvDraw(dt)}
 requestAnimationFrame(loop);
 }

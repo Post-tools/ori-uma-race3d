@@ -70,7 +70,9 @@ async def main():
         await page.click("#ecancel")
 
         await page.click("#tabs button[data-t=entry]")
-        await page.select_option("#sky", "夕焼け")
+        await page.select_option("#sky", "夜")
+        await page.select_option("#wx", "雨")
+        await page.select_option("#surf", "ダート")
         await page.select_option("#dist", "1200")
         if not await page.is_checked("#dmode"):
             await page.click("#dmode")
@@ -82,6 +84,11 @@ async def main():
         await page.click("#torace")
         await page.click("#spd")  # ×2
         await page.click("#go")
+        # 追いかける子の切り替え(2番手の子に光の輪が出る)
+        await page.click("#camNext")
+        await page.wait_for_timeout(2000)
+        print("追いかけている子:", (await page.inner_text("#rank li.on")).replace("\n", " "), "/", await page.inner_text("#sub"))
+        await page.screenshot(path=SHOTS / "4b_night_rain_dirt.png")
         await page.wait_for_function("!document.getElementById('res').hidden", timeout=90000)
         await page.screenshot(path=SHOTS / "5_result.png")
         print("結果:", (await page.inner_text("#rt")).replace("\n", " / "))
@@ -92,6 +99,8 @@ async def main():
         # 元に戻す(景色・ダイスモード)
         await page.click("#tabs button[data-t=entry]")
         await page.select_option("#sky", "昼")
+        await page.select_option("#wx", "晴れ")
+        await page.select_option("#surf", "芝")
         await page.click("#dmode")
         await browser.close()
     httpd.shutdown()

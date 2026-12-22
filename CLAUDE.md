@@ -62,7 +62,7 @@ Three.js 0.160.0 を importmap で cdn.jsdelivr.net から読み込んでいる(
 |---|---|---|
 | レース | 3D表示、スタート/リセット/カメラ切替/速度、順位表、結果表 | `setup` `step` `pose` `cam` `ui` `results` |
 | ウマ娘 | 登録一覧、編集(名前・脚質・髪型・色)、3Dプレビュー、スポイト、設定文の読み込み・書き出し・一括登録 | `renderRoster` `openEd` `fillEd` `pvBuild` `lineOf` `parseLine` |
-| 出走表 | 出走メンバー選択(2〜18人)、並べ替え、距離、景色、ダイス結果モード | `renderEntry` `dprev` `diceCalc` |
+| 出走表 | 出走メンバー選択(2〜18人)、並べ替え、距離、景色、天気、コース、ダイス結果モード | `renderEntry` `dprev` `diceCalc` |
 | 調整 | レースのパラメータ編集、デフォルトに戻す | `pform` `pmark` |
 | 遊び方 | 利用者向けの遊び方ガイド(HTMLに直接記述)。脚質の棒グラフだけ今のパラメータから描く | `styBars` |
 
@@ -76,12 +76,13 @@ Three.js 0.160.0 を importmap で cdn.jsdelivr.net から読み込んでいる(
   ```
   {
     roster: [{ id, name, style, look: { hair, tip, jacket, stripe, skirt, hand, legL, legR, boot, trim, ribbon, cut } }],
-    entry:  { ids: [rosterのid(馬番順)], dist, sky, diceOn, diceScale, dice: { id: 値 } }
+    entry:  { ids: [rosterのid(馬番順)], dist, sky, weather, surface, diceOn, diceScale, dice: { id: 値 } }
   }
   ```
   - 色は `#rrggbb`。`stripe` `trim` `ribbon` は null なら「なし」
   - `style` は 大逃げ/逃げ/先行/差し/追込/ランダム
   - `cut` は ショート/ポニー/ロング
+  - `weather` は 晴れ/雨、`surface` は 芝/ダート。古いデータには無いので、無ければ 晴れ・芝 として扱う
 - `race3dp` … パラメータ `PR`(初期値は `DEF`、編集画面の定義は `PSPEC`)
 
 ## 設定文(共有用の1行形式)
@@ -105,7 +106,10 @@ Three.js 0.160.0 を importmap で cdn.jsdelivr.net から読み込んでいる(
 
 - ランナーは `makeRunner(look)` で、カプセル・球・円すいを組み合わせて作っている(外部モデルなし)。手足は `animRig` で振る
 - 名前札(近距離)と番号マーカー(遠距離)は、カメラとの距離45で切り替え。名前札の高さは `declutter` が重なりに応じて変える
-- 景色は `setSky('昼' | '夕焼け')`。空のドームの色、霧、光の色と向き、夕日の円盤を切り替える。景色を増やすときは `SKY` に定義を足し、出走表の `#sky` に選択肢を足す
+- 景色・天気・コースは `applyScene()` がまとめて反映する(見た目だけで、速度の計算には使わない)
+- 天気の雨は `rainFx`(カメラのまわりだけに降る線1800本)。コースの色は `SURF` と `paintTrack(コース, 雨か)`
+- 追いかけている子(`focus`)の足元の光の輪は `spotFx`。「◀」「▶」は `stepFocus`
+- 景色は `setSky('昼' | '夕焼け' | '夜', 雨か)`。空のドームの色、霧、光の色と向き、夕日の円盤を切り替える。景色を増やすときは `SKY` に定義を足し、出走表の `#sky` に選択肢を足す
 
 ## 動作確認
 
