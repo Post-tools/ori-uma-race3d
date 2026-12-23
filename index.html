@@ -250,7 +250,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>景色</strong>:昼・夕焼け・夜</li>
 <li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
 <li><strong>コースの形</strong>:標準(左回り・1周2000m・平ら)と、中山風(右回り・1周1667m)から選べます。中山風はゴール前に上り坂があり、2500mのレースでは坂を2回上ります。坂は見やすいように実際より大きくしています。変わるのは見た目だけで、タイムや着順の決まり方は同じです</li>
-<li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
+<li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が400mごとに並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
 
@@ -640,14 +640,14 @@ function buildGate(s,n,gs){
   for(let i=0;i<=n;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(0.16,4.4,2.4),gm);p.position.set(-((0.9-gs/2+i*gs)-dc),2.2,0);gate.add(p)}
   pos(s,dc,tmp);pos(s+0.6,dc,tmp2);gate.position.copy(tmp);gate.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);scene.add(gate);
 }
-// 障害コース。残り300m・500m…と200mごとに、生け垣と柵を交互に置く(ハロン棒の中間)。スタート地点とゴール直後は空けておく
+// 障害コース。残り300m・700m…と400mごとに、生け垣と柵を交互に置く(ハロン棒の中間)。スタート地点とゴール直後は空けておく
 let hurdles=null,hurS=[];
 const HMAT={hedge:std(0x1f5a2a),brush:std(0x4f8f3c),base:std(0x7a5534)};
 function buildHurdles(s0){
   if(hurdles){scene.remove(hurdles);hurdles.traverse(o=>{if(o.geometry)o.geometry.dispose()})}hurdles=null;hurS=[];
   if(DB.entry.surface!=='障害')return;hurdles=new THREE.Group();
   const box=(g,w,h,t,y,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,t),m);b.position.y=y;b.castShadow=b.receiveShadow=true;g.add(b);return b};
-  for(let m=300,k=0;m<=LAPM-150;m+=200,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
+  for(let m=300,k=0;m<=LAPM-150;m+=400,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
     const g=new THREE.Group(),w=W+1.2;
     if(k%2===0){box(g,w,0.35,1.3,0.175,HMAT.base);box(g,w,0.75,0.9,0.7,HMAT.hedge);box(g,w,0.2,0.7,1.15,HMAT.brush)}
     else{for(const y of [0.35,0.75,1.15])box(g,w,0.16,0.16,y,white);for(let i=0;i<=8;i++)box(g,0.2,1.25,0.2,0.625,HMAT.base).position.x=(i/8-0.5)*w}
