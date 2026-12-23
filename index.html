@@ -291,6 +291,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>追込</strong>:最後方から直線で一気に伸びる</li>
 <li><strong>ランダム</strong>:レースごとに5種類から決まる</li>
 </ul>
+<p>初期値では、どの脚質も同じくらい勝てるようにしています(実際の競馬の有利・不利は取り入れていません)。</p>
 <p>このほか、毎回の調子・ラストスパート・バテ(3人に1人くらい)で結果が変わります。</p>
 
 <h3 id="g7">設定文の書き方</h3>
@@ -337,12 +338,12 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <p>数字を変えたときの目安です(2000m・10人・各脚質2人で、くり返し計算した平均)。</p>
 <table><thead><tr><th>項目</th><th>変えたときの目安</th></tr></thead><tbody>
 <tr><td>基本の速さ</td><td>勝ち時計が、5で約97秒、15(初期値)で約33秒、30で約17秒</td></tr>
-<tr><td>前半と後半の境目</td><td>0.5で脚質の差がほぼ互角、0.8で大逃げの勝率が約7割</td></tr>
-<tr><td>脚質の前半・後半</td><td>先行の前半だけを0.02上げると、先行の勝率が約20%→37%、0.05上げると約68%</td></tr>
-<tr><td>調子のばらつき</td><td>1着と最下位の差が、0で約15馬身、0.035(初期値)で約25馬身、0.1で約58馬身</td></tr>
-<tr><td>走りの揺れ幅</td><td>1着と最下位の差が、0で約21馬身、0.1で約45馬身</td></tr>
+<tr><td>前半と後半の境目</td><td>0.6(初期値)でほぼ互角、0.5で追込の勝率が約4割、0.8で大逃げの勝率が約7割</td></tr>
+<tr><td>脚質の前半・後半</td><td>先行の前半だけを0.02上げると、先行の勝率が約20%→37%、0.05上げると約67%</td></tr>
+<tr><td>調子のばらつき</td><td>1着と最下位の差が、0で約13馬身、0.035(初期値)で約24馬身、0.1で約57馬身</td></tr>
+<tr><td>走りの揺れ幅</td><td>1着と最下位の差が、0で約20馬身、0.1で約44馬身</td></tr>
 <tr><td>スパートの伸び</td><td>0.3にすると、勝ち時計が約1秒速くなる</td></tr>
-<tr><td>バテの大きさ</td><td>0.3にすると、1着と最下位の差が約25馬身→31馬身</td></tr>
+<tr><td>バテの大きさ</td><td>0.3にすると、1着と最下位の差が約24馬身→30馬身</td></tr>
 </tbody></table>
 <p>スパート開始地点・バテる確率・バテ始める地点は、変えても結果への影響は小さめです。「値で着順を決める」のときは、どの項目を変えても着順は変わりません。</p>
 
@@ -396,13 +397,15 @@ let NRUN=8;
 function waku(i,n){if(n<=8)return i;const b=Math.floor(n/8),e=n%8;let c=0;for(let f=0;f<8;f++){c+=b+(f>=8-e?1:0);if(i<c)return f}return 7}
 const gc=i=>GATE[waku(i,NRUN)];
 const STYK=['大逃げ','逃げ','先行','差し','追込'],SK={'大逃げ':'oonige','逃げ':'nige','先行':'senko','差し':'sashi','追込':'oikomi'};
-const DEF={base:15,sw:0.6,oonige1:1.085,oonige2:0.93,nige1:1.05,nige2:0.97,senko1:1.025,senko2:1.0,sashi1:0.995,sashi2:1.035,oikomi1:0.97,oikomi2:1.06,form:0.035,noise:0.03,kickAt:0.72,kick:0.06,fadeP:0.35,fadeAt:0.82,fade:0.06};
+const DEF={base:15,sw:0.6,oonige1:1.085,oonige2:0.92,nige1:1.05,nige2:0.965,senko1:1.025,senko2:1.0,sashi1:0.995,sashi2:1.05,oikomi1:0.97,oikomi2:1.1,form:0.035,noise:0.03,kickAt:0.72,kick:0.06,fadeP:0.35,fadeAt:0.82,fade:0.06};
 const PSPEC=[['全体',[['base','基本の速さ',0.5,5,40,'大きいほど速く、短い時間で終わる']]],
  ['脚質(1.00が基準、大きいほど速い)',[['sw','前半と後半の境目',0.05,0.1,0.9,'大きいほど大逃げ・逃げが有利'],['oonige1','大逃げ 前半',0.005,0.8,1.2],['oonige2','大逃げ 後半',0.005,0.8,1.2],['nige1','逃げ 前半',0.005,0.8,1.2],['nige2','逃げ 後半',0.005,0.8,1.2],['senko1','先行 前半',0.005,0.8,1.2],['senko2','先行 後半',0.005,0.8,1.2],['sashi1','差し 前半',0.005,0.8,1.2],['sashi2','差し 後半',0.005,0.8,1.2],['oikomi1','追込 前半',0.005,0.8,1.2],['oikomi2','追込 後半',0.005,0.8,1.2]],'0.01の差でも勝ちやすさが変わります。少しずつ変えるのがおすすめです。'],
  ['ランダム要素',[['form','調子のばらつき(±)',0.005,0,0.2,'大きいほど番狂わせと着差が増える'],['noise','走りの揺れ幅(±)',0.005,0,0.1,'大きいほど番狂わせと着差が増える']]],
  ['ラストスパート',[['kickAt','スパート開始地点',0.01,0.3,0.98,'小さいほど早く始まる(影響は小さい)'],['kick','スパートの伸び 最大',0.005,0,0.3,'大きいほど終盤に全員が加速しやすい']]],
  ['バテ',[['fadeP','バテる確率',0.05,0,1,'1なら全員がバテる(影響は小さい)'],['fadeAt','バテ始める地点',0.01,0.3,0.98,'小さいほど早くバテる(影響は小さい)'],['fade','バテの大きさ 最大',0.005,0,0.3,'大きいほど終盤に失速しやすい']]]];
-let PR={...DEF};try{const p=JSON.parse(localStorage.getItem('race3dp')||'null');if(p)for(const k in DEF)if(typeof p[k]==='number'&&isFinite(p[k]))PR[k]=p[k]}catch(e){}
+// 12/23より前の脚質の初期値。保存した設定(v の印が無いもの)で脚質がこのままなら、変えていない人なので新しい初期値を使う
+const OLDSTY={sw:0.6,oonige1:1.085,oonige2:0.93,nige1:1.05,nige2:0.97,senko1:1.025,senko2:1.0,sashi1:0.995,sashi2:1.035,oikomi1:0.97,oikomi2:1.06};
+let PR={...DEF};try{const p=JSON.parse(localStorage.getItem('race3dp')||'null');if(p&&!p.v&&Object.keys(OLDSTY).every(k=>p[k]===OLDSTY[k]))for(const k in OLDSTY)delete p[k];if(p)for(const k in DEF)if(typeof p[k]==='number'&&isFinite(p[k]))PR[k]=p[k]}catch(e){}
 const sty=st=>[PR[SK[st]+'1'],PR[SK[st]+'2']];
 // 1馬身の長さ(コース上の単位)。ランナーの大きさに合わせて、着差が見た目で分かる長さにしている
 const BAMI=1.5;
@@ -905,7 +908,7 @@ $('pf').addEventListener('input',()=>{pmark();$('pmsg').textContent='まだ適�
 $('pdef').onclick=()=>{pform(DEF);$('pmsg').textContent='初期値を入れました。「適用」で確定します'};
 $('papply').onclick=()=>{const fix=[];for(const [,items] of PSPEC)for(const [k,l,,mn,mx] of items){const v=parseFloat($('p_'+k).value);PR[k]=isFinite(v)?Math.min(mx,Math.max(mn,v)):DEF[k];
     if(!isFinite(v))fix.push(`「${l}」は数字が無いので、初期値の${DEF[k]}にしました。`);else if(v>mx)fix.push(`「${l}」は上限の${mx}に直しました。`);else if(v<mn)fix.push(`「${l}」は下限の${mn}に直しました。`)}
-  try{localStorage.setItem('race3dp',JSON.stringify(PR))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+'適用しました。次のレースから使われます';$('pmsg').scrollIntoView({block:'nearest'})};
+  try{localStorage.setItem('race3dp',JSON.stringify({...PR,v:2}))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+'適用しました。次のレースから使われます';$('pmsg').scrollIntoView({block:'nearest'})};
 
 // ---- boot ----
 // 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、コース全体が幅に収まる距離にする
