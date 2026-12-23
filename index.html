@@ -272,7 +272,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)。ゴールの瞬間、前の子との間に着差のぶんだけ距離が開きます</li>
 <li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
-<li>同じ値は同着、空欄の子は値のある子より後ろになります</li>
+<li>同じ値は同着、空欄の子は値のある子より後ろになります。レース中の順位表は、同着の子が全員ゴールすると同じ番号にそろいます</li>
 <li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
 <li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます(値は全角の数字でも読み取れます)</li>
 <li>途中は脚質らしく走り、最後に結果どおりにゴールします</li>
@@ -737,17 +737,19 @@ function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domEle
     placed.push({x:sx,y:sy-k*lh*1.05,w:lw,h:lh});r.labK=k}
   for(const r of vis){const tg=LBY+r.labK*LBH*1.05;r.lab.position.y+=(tg-r.lab.position.y)*Math.min(1,dt*8)}}
 const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dist-a.dist)];
+// 順位表と大画面に出す番号。「値で着順を決める」のときは、同着の子が全員ゴールしたら同じ番号にそろえる
+const rankNo=(r,i)=>DMrun&&r.done&&runners.every(q=>q.rank!==r.rank||q.done)?r.rank:i+1;
 function ui(){
   const o=standings();
   $('rtg').textContent=rankFold?'順位 ▼ 全員を表示':'順位 ▲ 上位3人だけにする';
-  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${i+1}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
+  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
   const lead=runners.filter(r=>!r.done).reduce((m,r)=>Math.max(m,r.dist),0);
   $('rem').textContent=!runners.length?'—':state==='ready'?'発走前':finished.length?(finished.length===runners.length?'全員ゴール':'ゴール!'):'残り '+Math.max(0,Math.round((RACE-lead)*M))+'m';
   $('tm').textContent=fmt(t*TF);
   sctx.fillStyle='#0b1220';sctx.fillRect(0,0,768,256);sctx.font='800 40px system-ui,sans-serif';sctx.textBaseline='middle';
   sctx.fillStyle='#ffd84a';sctx.textAlign='left';sctx.fillText($('rem').textContent,24,40);sctx.fillStyle='#fff';sctx.textAlign='right';sctx.fillText($('tm').textContent,744,40);sctx.textAlign='left';
   o.slice(0,3).forEach((r,i)=>{const y=110+i*56;sctx.fillStyle=gc(r.no-1)[0];sctx.fillRect(24,y-20,44,40);sctx.fillStyle=gc(r.no-1)[1];sctx.font='800 28px system-ui';sctx.textAlign='center';sctx.fillText(r.no,46,y+1);sctx.textAlign='left';
-    sctx.fillStyle='#fff';sctx.font='700 38px system-ui,sans-serif';sctx.fillText((i+1)+'  '+r.name,84,y+1)});
+    sctx.fillStyle='#fff';sctx.font='700 38px system-ui,sans-serif';sctx.fillText(rankNo(r,i)+'  '+r.name,84,y+1)});
   stex.needsUpdate=true;updBoards();
 }
 function results(){
