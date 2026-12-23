@@ -155,7 +155,7 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 #elist li,#dvals li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
 #elist .gn,#dvals .gn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
 #elist .nm,#dvals .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dvals input{width:6.5em;flex:none}
+#dvals input{width:6.5em;flex:none}#dvals li{flex-wrap:wrap}#dvals .ng{flex-basis:100%;font-size:12px;color:#ff9d8a}#dvals input[aria-invalid=true]{border-color:#ff9d8a}
 #elist button{min-height:36px;padding:0 9px;font-size:13px}
 #pool{display:flex;flex-wrap:wrap;gap:6px}
 #pool button{display:flex;gap:6px;align-items:center;min-height:40px;font-weight:600}
@@ -193,7 +193,7 @@ fieldset{border:0;padding:0;margin:10px 0 0}legend{font-size:14px;font-weight:70
 <div class="row" style="margin-top:6px"><button id="ebulkgo" class="m">まとめて出走させる</button></div>
 <p id="ebmsg" style="font-size:13px;color:var(--ac);margin:6px 0 0"></p>
 <h3>値で着順を決める</h3>
-<p class="n">企画のダイス判定などで出た合計値を入れると、その値のとおりの着順・着差でレースが進みます。オフのときは、脚質や調子によって着順がランダムに決まります。値が高い順に着順、値の差から着差が決まります。同じ値は同着、空欄の子は値のある子より後ろです。</p>
+<p class="n">企画のダイス判定などで出た合計値を入れると、その値のとおりの着順・着差でレースが進みます。オフのときは、脚質や調子によって着順がランダムに決まります。値が高い順に着順、値の差から着差が決まります。値は1以上の整数で入れてください。同じ値は同着、空欄の子は値のある子より後ろです。</p>
 <div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dmode" class="ck"> 値で着順を決める</label></div>
 <div id="dvw"><h3>それぞれの値</h3><ol id="dvals" style="list-style:none;margin:0;padding:0"></ol></div>
 <div class="pr"><label for="dsc">1点あたりの着差(馬身)<small>初期値 0.25(4点差で1馬身)</small></label><input id="dsc" type="number" inputmode="decimal" step="0.05" min="0.01" max="5"></div>
@@ -272,6 +272,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)。ゴールの瞬間、前の子との間に着差のぶんだけ距離が開きます</li>
 <li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
+<li>値は1以上の整数で入れます。小数や0以下の数字を入れるとお知らせが出て、直すまで空欄と同じ扱いになります</li>
 <li>同じ値は同着、空欄の子は値のある子より後ろになります。レース中の順位表は、同着の子が全員ゴールすると同じ番号にそろいます</li>
 <li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
 <li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます(値は全角の数字でも読み取れます)</li>
@@ -412,8 +413,10 @@ const BAMI=1.5;
 function mtxt(m){if(m===0)return '同着';if(m<0.1)return 'ハナ';if(m<0.2)return 'アタマ';if(m<0.4)return 'クビ';if(m<0.6)return '1/2馬身';if(m<0.85)return '3/4馬身';if(m>=10)return '大差';
   if(m<2.5){const q=Math.round(m*4)/4,w=Math.floor(q),f=['','1/4','1/2','3/4'][Math.round((q-w)*4)];return w+(f?' '+f:'')+'馬身'}
   if(m<5){const q=Math.round(m*2)/2,w=Math.floor(q);return w+(q>w?' 1/2':'')+'馬身'}return Math.round(m)+'馬身'}
+// 着順の値は1以上の整数だけ。それ以外(小数・0以下・空欄)は null = 値なしとして扱う
+function dval(v){const n=parseFloat(v);return Number.isSafeInteger(n)&&n>=1?n:null}
 function diceCalc(vals,sc,n){
-  const a=[];for(let i=0;i<n;i++){const v=parseFloat(vals[i]);a.push({i,v:isFinite(v)?v:null,rnd:Math.random()})}
+  const a=[];for(let i=0;i<n;i++){a.push({i,v:dval(vals[i]),rnd:Math.random()})}
   a.sort((x,y)=>(x.v===null)-(y.v===null)||(y.v??0)-(x.v??0)||x.rnd-y.rnd);
   let cum=0,rank=1;a.forEach((o,k)=>{if(k){const p=a[k-1];o.m=(o.v!==null&&p.v!==null)?Math.min(20,(p.v-o.v)*sc):2;cum+=o.m;rank=o.m===0?rank:k+1}else o.m=null;o.cum=cum;o.rank=rank});
   return a}
@@ -867,14 +870,16 @@ function renderEntry(){
   const nm=list.map(u=>u.name),sm=nm.length?(nm.slice(0,3).join('、')+(nm.length>3?` ほか${nm.length-3}人`:'')):'';
   $('ecurA').textContent=nm.length?`今の${nm.length}人(${sm})はそのまま出走します。`:'今は出走メンバーがいません。';
   $('ecurR').textContent=nm.length?`今の${nm.length}人(${sm})は出走表から外れます。登録データは消えません。`:'今は出走メンバーがいません。';
-  $('dvals').innerHTML=E.diceOn?(list.length?list.map((u,i)=>`<li><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}</span><input type="number" inputmode="decimal" data-dv="${esc(u.id)}" value="${esc(E.dice[u.id]??'')}" aria-label="${esc(u.name)}の値"></li>`).join(''):'<li style="opacity:.7">まだ出走メンバーがいません。</li>'):'';
-  $('dsc').closest('.pr').hidden=$('dpw').hidden=$('dvw').hidden=!E.diceOn;dprev()}
+  $('dvals').innerHTML=E.diceOn?(list.length?list.map((u,i)=>`<li><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}</span><input type="number" inputmode="numeric" min="1" step="1" data-dv="${esc(u.id)}" value="${esc(E.dice[u.id]??'')}" aria-label="${esc(u.name)}の値"><small class="ng" hidden>1以上の整数で入れてください(直すまで空欄と同じ扱いです)</small></li>`).join(''):'<li style="opacity:.7">まだ出走メンバーがいません。</li>'):'';
+  $('dsc').closest('.pr').hidden=$('dpw').hidden=$('dvw').hidden=!E.diceOn;for(const el of $('dvals').querySelectorAll('input'))dvChk(el);dprev()}
+// 使えない値が入っている欄に、直し方のお知らせを出す
+function dvChk(el){const ng=el.validity.badInput||(el.value!==''&&dval(el.value)===null);el.setAttribute('aria-invalid',ng);el.nextElementSibling.hidden=!ng}
 function dprev(){const E=DB.entry;if(!E.diceOn)return;const list=entrants();
   $('dprev').innerHTML=diceCalc(list.map(u=>E.dice[u.id]),E.diceScale,list.length).map(o=>`<li value="${o.rank}">${esc(list[o.i].name)}(${o.v??'空欄'})${o.m===null?'':' '+mtxt(o.m)}</li>`).join('')}
 const chg=()=>{save();needSetup=true};
 $('elist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,a=DB.entry.ids,i=a.indexOf(id);
   if(b.dataset.a==='rm')a.splice(i,1);else{const j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
-$('dvals').addEventListener('input',e=>{const id=e.target.dataset.dv;if(!id)return;DB.entry.dice[id]=e.target.value;chg();dprev()});
+$('dvals').addEventListener('input',e=>{const id=e.target.dataset.dv;if(!id)return;DB.entry.dice[id]=e.target.value;dvChk(e.target);chg();dprev()});
 $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}DB.entry.ids.push(b.dataset.id);chg();renderEntry()};
 $('shuf').onclick=()=>{const a=DB.entry.ids;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
 $('clr').onclick=()=>{DB.entry.ids=[];chg();renderEntry()};
@@ -888,13 +893,13 @@ $('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.
 $('torace').onclick=()=>show('race');
 $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.trim());if(!lines.length){$('ebmsg').textContent='参加者を1行に1人ずつ入れてください';return}
   if(!lines.some(l=>parseLine(l).name)){$('ebmsg').textContent='名前の入った行が見つかりませんでした';return}
-  if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0;
+  if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0,ng=[];
   for(const l of lines){const p=parseLine(l);if(!p.name)continue;let u=DB.roster.find(r=>r.name===p.name);
     if(!u){u={id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)};DB.roster.push(u);reg++}
     if(!DB.entry.ids.includes(u.id)){if(DB.entry.ids.length>=18){full.push(p.name);continue}DB.entry.ids.push(u.id);add++}
-    if(p.val!=null&&p.val!==''){DB.entry.dice[u.id]=p.val;dv++}}
+    if(p.val!=null&&p.val!==''){const n=dval(p.val);DB.entry.dice[u.id]=n===null?p.val:String(n);dv++;if(n===null)ng.push(`${p.name}(${p.val})`)}}
   if(dv)DB.entry.diceOn=true;chg();renderEntry();$('ebulk').value='';
-  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')};
+  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')+(ng.length?`。値は1以上の整数で入れてください(直すまで空欄と同じ扱いです):${ng.join('、')}`:'')};
 $('newrun').onclick=()=>{if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}show('roster');fromEntry=true;openEd(null);$('eh').textContent='新しく登録して出走させる'};
 $('aicopy').onclick=()=>{navigator.clipboard.writeText($('aiprompt').textContent).then(()=>{$('aimsg').textContent='コピーしました'},()=>{$('aimsg').textContent='自動でコピーできませんでした。上の文を選んでコピーしてください'})};
 function styBars(){const mx=1.12,mn=0.88,w=v=>Math.max(4,Math.min(100,(v-mn)/(mx-mn)*100)).toFixed(0);
