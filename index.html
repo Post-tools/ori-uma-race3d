@@ -55,6 +55,8 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
 #rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank small{display:block;font-size:10px;font-weight:700;color:var(--ac)}#rank b{width:1.4em;text-align:right;flex:none}
+/* 幅の狭い画面で順位表をたたんだときは、1人だけを1行で出す */
+#rankw.one{display:flex;align-items:center;width:auto;max-width:72vw;padding:3px 4px}#rankw.one #rtg{width:auto;flex:none;min-height:38px;white-space:nowrap}#rankw.one #rank li{padding:1px 6px;line-height:1.35}
 #bar #camPrev,#bar #camNext{padding:0 12px;min-width:0}
 #bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
 @media(max-width:520px){#bar{gap:4px;padding:6px}#bar button{padding:0 8px;font-size:13px;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
@@ -261,7 +263,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。追走は、最初は先頭を走っている子を自動的に追います(先頭が入れ替わると、追う子も替わります。真横・正面も同じです)。俯瞰では指で回転・拡大できます。ほかのカメラから俯瞰に切り替えると、いつもコース全体が見える位置に戻ります。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします。カメラのすぐ近くの子の札は大きくなりすぎないようにし、追いかけている子の札はいちばん手前に出します</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
-<li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
+<li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(追いかけている子は4位以下でも表示)。スマホなど幅の狭い画面では、レースが隠れないよう、最初は追いかけている子(俯瞰では先頭の子)1人だけを出します</li>
 <li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。追いかけている子は、足元に光の輪が出て、順位表に色と「先頭を追走中」(自分で選んだ子なら「この子を追走中」)の文字が付きます(俯瞰では、誰も追いかけないので出ません)</li>
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
@@ -434,7 +436,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('c').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9fd4f2);scene.fog=new THREE.Fog(0xbfe2f5,280,760);
+let fogN=280,fogF=760;scene.background=new THREE.Color(0x9fd4f2);scene.fog=new THREE.Fog(0xbfe2f5,fogN,fogF);
 const camera=new THREE.PerspectiveCamera(50,1,0.5,1600);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.47;controls.minDistance=12;controls.maxDistance=480;
@@ -456,7 +458,7 @@ function setSky(k,rain){const S=SKY[k]||SKY['昼'],p=skyGeo.attributes.position,
   for(let i=0;i<p.count;i++){const h=Math.max(0,p.getY(i)/900);let j=0;while(j<S.st.length-1&&h>S.st[j+1][0])j++;
     if(j>=S.st.length-1)c.setHex(S.st[j][1]);else{const [h0,c0]=S.st[j],[h1,c1]=S.st[j+1];c.copy(a.setHex(c0)).lerp(b.setHex(c1),(h-h0)/(h1-h0))}if(rain)c.lerp(gray,0.6);cols.push(c.r,c.g,c.b)}
   skyGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
-  scene.fog.color.setHex(S.fog);if(rain)scene.fog.color.lerp(gray,0.6);scene.background.copy(scene.fog.color);scene.fog.near=rain?110:280;scene.fog.far=rain?520:760;
+  scene.fog.color.setHex(S.fog);if(rain)scene.fog.color.lerp(gray,0.6);scene.background.copy(scene.fog.color);fogN=scene.fog.near=rain?110:280;fogF=scene.fog.far=rain?520:760;
   hemi.color.setHex(S.hs);hemi.groundColor.setHex(S.hg);hemi.intensity=S.hi*(rain?0.85:1);
   sun.color.setHex(S.sc);sun.intensity=S.si*(rain?0.45:1);sun.position.set(...S.sp);
   stars.visible=!!S.stars&&!rain;sunDisc.material.color.setHex(S.dc||0xffd9a0);sunDisc.visible=S.disc&&!rain;sunDisc.position.set(...S.sp).normalize().multiplyScalar(860);sunDisc.position.y=Math.max(sunDisc.position.y,60);sunDisc.lookAt(0,0,0)}
@@ -649,7 +651,7 @@ const lookFull=u=>({...DEFLOOK,...u.look});
 
 // ---- race ----
 let runners=[],RACE=2000/M,t=0,state='ready',spd=1,camMode='free',focus=null,finished=[],gate=null,resT=0,DMrun=false,needSetup=true,tab='race';
-// 順位表をたたむ(上位3人と追いかけている子だけ表示)。スマホなど幅の狭い画面では最初からたたむ
+// 順位表をたたむ(上位3人と追いかけている子だけ表示)。スマホなど幅の狭い画面では最初からたたみ、追走中の子(俯瞰では先頭の子)1人だけにする
 let rankFold=innerWidth<600;
 const CAMS=[['free','俯瞰'],['follow','追走'],['side','真横'],['front','正面']];
 function buildGate(s,n,gs){
@@ -750,8 +752,9 @@ const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dis
 const rankNo=(r,i)=>DMrun&&r.done&&runners.every(q=>q.rank!==r.rank||q.done)?r.rank:i+1;
 function ui(){
   const o=standings(),ct=camTarget();
-  $('rtg').textContent=rankFold?'順位 ▼ 全員を表示':'順位 ▲ 上位3人だけにする';
-  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r||ct===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}${ct===r?`<small>${focus?'この子':'先頭'}を追走中</small>`:''}</span></li>`).join('');
+  const nar=innerWidth<600,one=nar&&rankFold;$('rankw').className=one?'g one':'g';
+  $('rtg').textContent=one?'順位 ▼':rankFold?'順位 ▼ 全員を表示':nar?'順位 ▲ 1人だけにする':'順位 ▲ 上位3人だけにする';$('rtg').title=one?'全員の順位を表示':'';
+  $('rank').innerHTML=o.map((r,i)=>(one?r!==(ct||o[0]):rankFold&&i>=3&&focus!==r)?'':`<li data-i="${r.no-1}" class="${focus===r||ct===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}${ct===r?`<small>${focus?'この子':'先頭'}を追走中</small>`:''}</span></li>`).join('');
   const lead=runners.filter(r=>!r.done).reduce((m,r)=>Math.max(m,r.dist),0);
   $('rem').textContent=!runners.length?'—':state==='ready'?'発走前':finished.length?(finished.length===runners.length?'全員ゴール':'ゴール!'):'残り '+Math.max(0,Math.round((RACE-lead)*M))+'m';
   $('tm').textContent=fmt(t*TF);
@@ -772,6 +775,8 @@ function results(){
 // 真横カメラの、内ラチからの距離。スタンドの前では、観客席に入らないようコース寄りにする(坂のあるコースでは、いつもコース寄り)
 function sideD(s){if(HT)return W+8;pos(s,W+17,tmp);return tmp.z>0&&tmp.x>-80&&tmp.x<100?W+8:W+17}
 function cam(dt){
+  // 俯瞰でカメラが遠いとき(小さいスマホなど)は、コースが霧で白くならないよう、その分だけ霧を遠ざける
+  {const e=camMode==='free'?Math.max(0,camera.position.distanceTo(controls.target)-290):0;scene.fog.near=fogN+e;scene.fog.far=fogF+e}
   if(camMode==='free'){controls.update();return}
   const r=camTarget();if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
   if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y+=6;pos(s+8,r.d,tmp2);tmp2.y+=2}
@@ -925,10 +930,17 @@ $('papply').onclick=()=>{const fix=[];for(const [,items] of PSPEC)for(const [k,l
   try{localStorage.setItem('race3dp',JSON.stringify({...PR,v:2}))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+'適用しました。次のレースから使われます';$('pmsg').scrollIntoView({block:'nearest'})};
 
 // ---- boot ----
-// 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、コース全体が幅に収まる距離にする
+// 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、
+// どのコースの形でも、上の順位表(1行のとき)と下のボタンの間に全体が収まる距離と向きを、近いほうから順に探す
 function homeCam(){controls.target.set(0,0,8);const a=camera.aspect;
-  if(a<1){const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(78/(t*a),110/t),el=THREE.MathUtils.degToRad(55);
-    controls.maxDistance=Math.max(480,d+40);camera.position.set(d*Math.cos(el),d*Math.sin(el),8)}
+  if(a<1){const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),el=THREE.MathUtils.degToRad(55),c=Math.cos(el),n=Math.sin(el),h=innerHeight,pts=[];
+    for(const k in COURSES){const C=COURSES[k],l=C.lap/M/2-Math.PI*C.R,r=C.R+W,y=C.hill?5.3*C.up/M:0;
+      for(let i=0;i<32;i++){const q=i/16*Math.PI,x=Math.cos(q);for(const e of[0,y])pts.push([x*r+Math.sign(x)*l/2,e,Math.sin(q)*r])}}
+    const tr=$('top').getBoundingClientRect().top||62,br=$('bar').getBoundingClientRect().top||h-72,hi=1-2*(tr+122)/h,lo=1-2*(br-10)/h;
+    // 注視点を x、距離を d にしたとき、コースが画面で占める範囲(中央0・端1)
+    const box=(x,d)=>{let u=-9,v=9,s=0;for(const p of pts){const X=p[0]-x-d*c,Y=p[1]-d*n,z=-X*c-Y*n,q=(Y*c-X*n)/(z*t);u=Math.max(u,q);v=Math.min(v,q);s=Math.max(s,Math.abs(p[2]-8)/(z*t*a))}return [u,v,s]};
+    let d=180,x=0;for(;d<700;d+=5){let p=-90,q=90;for(let i=0;i<14;i++){x=(p+q)/2;const b=box(x,d);if(b[0]+b[1]<hi+lo)p=x;else q=x}const b=box(x,d);if(b[0]<=hi&&b[1]>=lo&&b[2]<=.97)break}
+    controls.target.x=x;controls.maxDistance=Math.max(480,d+40);camera.position.set(x+d*c,d*n,8)}
   else{controls.maxDistance=480;camera.position.set(0,130,200)}
   camera.lookAt(controls.target);controls.update()}
 let portrait=null;
