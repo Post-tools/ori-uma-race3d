@@ -447,7 +447,8 @@ function setSky(k,rain){const S=SKY[k]||SKY['昼'],p=skyGeo.attributes.position,
 const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const white=std(0xffffff);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),std(0x8cc86e));
-ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.1;ground.receiveShadow=true; // 走路(高さ0.03)と近すぎると、角度によって地面の色が走路の上に出る
+scene.add(ground);
 
 // track(コースの形を変えると buildCourse が作り直す)
 let trackMesh=null,bankMat=null;
@@ -463,7 +464,7 @@ function buildTrack(){const N=480,pa=[],ca=[],na=[],idx=[];
  // 坂のあるコースでは、コースの両わきを土手にして地面とつなぐ
  bankMat=null;if(!HT)return;bankMat=new THREE.MeshStandardMaterial({color:BANK,side:THREE.DoubleSide,roughness:.95});
  for(const [d,o] of[[-0.8,-1.5],[W+0.8,1.5]]){const bp=[],bi=[];
-  for(let i=0;i<=N;i++){const s=i/N*P,h=hgt(s);pos(s,d,tmp);pos(s,d+o*h+Math.sign(o)*0.3,tmp2);bp.push(tmp.x,h+0.03,tmp.z,tmp2.x,-0.05,tmp2.z);if(i<N){const a=i*2;bi.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  for(let i=0;i<=N;i++){const s=i/N*P,h=hgt(s);pos(s,d,tmp);pos(s,d+o*h+Math.sign(o)*0.3,tmp2);bp.push(tmp.x,h+0.03,tmp.z,tmp2.x,-0.15,tmp2.z);if(i<N){const a=i*2;bi.push(a,a+1,a+2,a+1,a+3,a+2)}}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setIndex(bi);bg.computeVertexNormals();
   const bm=new THREE.Mesh(bg,bankMat);bm.receiveShadow=true;courseG.add(bm)}}
 const BANK=0x4d7f3c;
