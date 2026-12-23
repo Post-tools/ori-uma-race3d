@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>3Dレース場</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="ブラウザで動く3Dの競馬場。オリジナルのウマ娘を登録して見た目を編集し、出走表を組んでレースを走らせる。参照画像からスポイトで色を取ったり、ダイスの合計値どおりの着順で走らせたりできる。Three.jsで作ったレースシミュレーター。">
+<style>
+:root{color-scheme:dark;--bg:#0f1c14;--pn:#17291e;--ink:#f2f5ef;--ac:#ffd84a;--ln:rgba(255,255,255,.14);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd4f2;color:var(--ink);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:var(--ink);cursor:pointer}
+button.m{background:var(--ac);color:#1a1a1a}
+button.s{min-height:36px;padding:0 10px;font-size:13px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3);border-radius:10px}
+input[type=number],input[type=text],select{min-height:44px;padding:0 10px;width:100%}
+[hidden]{display:none!important}
+input[type=checkbox],input[type=radio]{accent-color:#ffd84a}
+i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.45);display:inline-block;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="c" style="position:fixed;inset:0"></div>
+
+<style>
+#tabs{position:fixed;top:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:calc(var(--st) + 6px) 8px 6px;background:rgba(10,20,14,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#tabs button{background:transparent;min-height:42px;padding:0 2px;font-size:13px;border-radius:10px}
+#tabs button[aria-selected=true]{background:var(--ac);color:#1a1a1a}
+.g{background:rgba(10,22,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px}
+</style>
+<nav id="tabs" role="tablist"><button data-t="race" role="tab">レース</button><button data-t="roster" role="tab">ウマ娘</button><button data-t="entry" role="tab">出走表</button><button data-t="param" role="tab">調整</button><button data-t="help" role="tab">遊び方</button></nav>
+<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#123"><div id="loadmsg" style="max-width:340px;padding:20px;text-align:center;line-height:1.7">3Dを読み込み中…</div></div>
+<script>
+/* 3Dの部品が読めない・3D表示が使えないときに、読み込み中のまま止まらないよう案内を出す */
+(function(){
+  var timer=0;
+  function msg(html){var el=document.getElementById('loadmsg');if(!el)return;el.innerHTML=html+'<br><button class="m" type="button" style="margin-top:14px" onclick="location.reload()">再読み込み</button>'}
+  function fail(){if(!document.getElementById('load'))return;clearTimeout(timer);
+    msg('3Dの部品を読み込めませんでした。<br>通信できる状態か確かめて、もう一度開いてください。学校や会社のネットでは読み込めないことがあります。<br>何度やっても表示されないときは、この端末やブラウザでは3D表示が使えない可能性があります。')}
+  window.addEventListener('error',function(){if(document.getElementById('load'))fail()},true);
+  timer=setTimeout(function(){if(document.getElementById('load'))msg('3Dの部品の読み込みに時間がかかっています。<br>このまま待つか、通信できる状態か確かめて再読み込みしてください。')},20000);
+})();
+</script>
+
+<style>
+#v_race{position:fixed;inset:0;pointer-events:none;z-index:5}
+#v_race>*{pointer-events:auto}
+#top{position:fixed;top:calc(var(--st) + 62px);left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#top>div{padding:7px 12px}
+#ttl{font-size:15px;font-weight:800}#sub{font-size:12px;opacity:.8}
+#rem{font-weight:800;font-size:20px;color:var(--ac);text-align:right}#tm{font-size:12px;text-align:right;opacity:.85}
+#sub,#rem{white-space:nowrap}#top>div:first-child{min-width:0}#sub{overflow:hidden;text-overflow:ellipsis}#top>div:last-child{flex:none}
+@media(max-width:420px){#top>div{padding:7px 10px}#sub{font-size:11px}#rem{font-size:17px}}
+#rankw{position:fixed;left:10px;top:calc(var(--st) + 128px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
+#rank{list-style:none;margin:0;padding:0}
+#rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
+#rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
+#rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank b{width:1.4em;text-align:right;flex:none}
+#bar #camPrev,#bar #camNext{padding:0 12px;min-width:0}
+#bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
+@media(max-width:520px){#bar{gap:4px;padding:6px}#bar button{padding:0 8px;font-size:13px;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
+#empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px;width:min(90vw,360px);text-align:center}
+#res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,460px);max-height:76vh;overflow:auto;padding:16px}
+#res h2{margin:0 0 8px;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--ln)}th{font-size:12px;opacity:.7;font-weight:600}td:first-child{font-weight:800;color:var(--ac)}
+</style>
+<div id="v_race">
+<div id="top"><div class="g"><div id="ttl">3Dレース場</div><div id="sub"></div></div><div class="g"><div id="rem">発走前</div><div id="tm">0:00.0</div></div></div>
+<div id="rankw" class="g"><button id="rtg" type="button"></button><ol id="rank"></ol></div>
+<div id="empty" class="g" hidden><p style="margin:0 0 12px">出走表で2人以上を選ぶと、ここでレースができます。</p><button class="m" data-go="entry">出走表へ</button></div>
+<div id="bar" class="g"><button id="go" class="m">スタート</button><button id="reset">リセット</button><button id="camPrev" aria-label="前の順位の子を映す" title="前の順位の子を映す">◀</button><button id="cam">カメラ:俯瞰</button><button id="camNext" aria-label="後ろの順位の子を映す" title="後ろの順位の子を映す">▶</button><button id="spd">×1</button></div>
+<div id="res" class="g" hidden><h2>レース結果</h2><table><thead><tr id="rh"></tr></thead><tbody id="rt"></tbody></table>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="rclose">閉じる</button><button id="again" class="m">もう一度</button></div></div>
+</div>
+
+<style>
+.view{position:fixed;left:0;right:0;bottom:0;top:calc(var(--st) + 54px);z-index:10;background:var(--bg);overflow:auto;padding:16px 14px calc(env(safe-area-inset-bottom) + 28px)}
+.wrap{max-width:720px;margin:0 auto}
+.view h2{font-size:22px;line-height:1.15;margin:4px 0 6px}
+.view h3{font-size:15px;margin:22px 0 8px;color:var(--ac)}
+.view p.n{margin:0 0 10px;font-size:13px;opacity:.75}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--pn);border-radius:14px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;font-weight:400;min-height:60px}
+.sw{width:40px;height:40px;border-radius:10px;flex:none;position:relative;overflow:hidden;border:1px solid rgba(0,0,0,.4)}
+.sw b,.sw i{position:absolute;left:0;right:0}.sw b{top:0;height:40%}.sw i{bottom:0;height:60%}
+.card strong{display:block;font-size:16px}.card small{opacity:.7;font-size:12px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:8px;align-items:center;padding:4px 0}
+.pr label{font-size:14px}.pr small{display:block;font-size:12px;opacity:.65}
+.pr.ch input{border-color:var(--ac);background:rgba(255,216,74,.15)}
+</style>
+
+<div id="v_roster" class="view" hidden><div class="wrap">
+<div id="rlist">
+<h2>登録ウマ娘</h2><p class="n">選択すると名前・脚質・見た目を編集できます。登録した子はこのブラウザに保存されます。最初から入っている子はサンプルです。</p>
+<div id="cards"></div>
+<button class="m" id="add" style="width:100%;margin-top:6px">+ 新しく登録する</button>
+<h3>設定文を書き出す(共有用)</h3>
+<p class="n">登録した子を設定文にして書き出します。スレやチャットに貼れば、受け取った人は下の「設定文でまとめて登録」に貼るだけで同じ子を登録できます。</p>
+<div class="row"><button id="expall" class="s">全員分をコピー</button><span id="xmsg" style="font-size:13px;color:var(--ac)"></span></div>
+<textarea id="exp" readonly aria-label="書き出した設定文" style="margin-top:6px" hidden></textarea>
+<h3>設定文でまとめて登録</h3>
+<p class="n">「スパークダーター 逃げ 髪:明るい茶 服:黄 …」のような設定文を、1行に1人ずつ貼って登録します。名前だけの行は、見た目がおまかせになります。</p>
+<details class="more"><summary>くわしく</summary><p>見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン・フード:なし</li><li>髪型:ショート</li></ul><p>設定文は、ほかの人から受け取ったり、画像を読めるAIに作ってもらったりできます(遊び方ガイドの「設定文の書き方」を参照)。</p></details>
+<textarea id="bulk" aria-label="設定文(1行に1人)"></textarea>
+<div class="row" style="margin-top:6px"><button id="bulkgo" class="s">設定文から登録する</button><span id="bmsg" style="font-size:13px;color:var(--ac)"></span></div>
+</div>
+
+<style>
+#ed .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){#ed .top{grid-template-columns:minmax(0,1fr)}}
+#pvw{background:radial-gradient(circle at 50% 40%,#2c4a36,#0c1610);border-radius:16px;height:300px;position:relative}
+#pv{width:100%;height:100%;display:block}
+.cf{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln)}
+.cf span{flex:1;font-size:14px}
+.cf input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px}
+.cf label{font-size:13px;display:flex;gap:4px;align-items:center}
+.cf input[type=checkbox],.ck{width:20px;height:20px}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#chips button{min-height:36px;font-size:13px;padding:0 10px;display:flex;gap:6px;align-items:center}
+#chips button[aria-pressed=true]{background:var(--ac);color:#1a1a1a}
+#imgc{width:100%;border-radius:12px;touch-action:none;cursor:crosshair;background:#fff;display:block}
+textarea{width:100%;height:84px;padding:8px}
+details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{cursor:pointer;color:var(--ac);padding:4px 0}details.more p{margin:4px 0}ul.dl{margin:4px 0;padding-left:1.3em}
+</style>
+<div id="ed" hidden>
+<div class="row" style="justify-content:space-between"><button id="eback" class="s">← 一覧へ</button><span id="emsg" style="font-size:13px;color:var(--ac)"></span></div>
+<h2 id="eh">編集</h2>
+<div class="top">
+<div id="pvw"><canvas id="pv"></canvas></div>
+<div>
+<div class="pr"><label for="e_name">名前</label><input id="e_name" type="text" maxlength="14" style="grid-column:1/-1"></div>
+<div class="pr"><label for="e_style">脚質</label><select id="e_style"><option>大逃げ</option><option>逃げ</option><option>先行</option><option>差し</option><option>追込</option><option>ランダム</option></select></div>
+<div class="pr"><label for="e_cut">髪型</label><select id="e_cut"><option>ショート</option><option>ポニー</option><option>ロング</option></select></div>
+<div class="row" style="margin-top:10px"><button id="erand" class="s">見た目をおまかせで決める</button><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="erandst" class="ck">脚質も決める</label></div>
+<p class="n" style="margin-top:6px">選択するたびに髪型と色が変わります。気に入るまで何度でも選び直せます。</p>
+</div>
+</div>
+<h3>色</h3>
+<p class="n">右脚・左脚は、本人から見た右と左です(正面から見ると逆になります)。</p>
+<div id="cols"></div>
+<h3>参照画像から色を取る(スポイト)</h3>
+<p class="n">全身の立ち絵がおすすめです。下のボタンで取りたい場所を選び、画像の該当する部分を選択すると、その色が入ります。取るたびに次の場所へ自動で進みます。画像は送信されず、このブラウザの中だけで使います。</p>
+<input id="img" type="file" accept="image/*">
+<div id="imgw" hidden><div id="chips"></div><canvas id="imgc"></canvas></div>
+<h3>設定文から読み込む</h3>
+<p class="n">設定文(「髪:茶 服:黄 …」のような1行)を貼り付けると、まとめて反映します。</p>
+<textarea id="e_txt" aria-label="設定文"></textarea>
+<div class="row" style="margin-top:6px"><button id="etxt" class="s">設定文を反映</button></div>
+<div class="row" style="margin-top:22px;justify-content:space-between"><div class="row"><button id="edel">削除</button><button id="ecopy">このキャラの設定文を出力</button></div><div class="row"><button id="ecancel">やめる</button><button id="esave" class="m">保存</button></div></div>
+<p class="n" id="ecmsg" style="color:var(--ac);margin-top:8px"></p>
+<textarea id="e_out" readonly hidden aria-label="出力した設定文"></textarea>
+</div>
+</div></div>
+
+<style>
+#elist li,#dvals li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln)}
+#elist .gn,#dvals .gn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
+#elist .nm,#dvals .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dvals input{width:6.5em;flex:none}#dvals li{flex-wrap:wrap}#dvals .ng{flex-basis:100%;font-size:12px;color:#ff9d8a}#dvals input[aria-invalid=true]{border-color:#ff9d8a}
+#elist button{min-height:36px;padding:0 9px;font-size:13px}
+#pool{display:flex;flex-wrap:wrap;gap:6px}
+#pool button{display:flex;gap:6px;align-items:center;min-height:40px;font-weight:600}
+#dprev{margin:0;padding-left:1.6em;font-size:14px}
+</style>
+<div id="v_entry" class="view" hidden><div class="wrap">
+<h2>出走表</h2><p class="n">登録ウマ娘から出走する子を選びます(2〜18人)。並び順がそのまま馬番になります。</p>
+<div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option><option value="4000">4000m</option></select></div>
+<div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option><option>夜</option></select></div>
+<div class="pr"><label for="wx">天気</label><select id="wx"><option>晴れ</option><option>雨</option></select></div>
+<div class="pr"><label for="course">コースの形<small>標準:左回り・平ら / 中山風:右回り・坂あり</small></label><select id="course"><option>標準</option><option>中山風</option></select></div>
+<div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option><option value="障害">障害(芝)</option></select></div>
+<h3 id="eth">出走メンバー</h3>
+<ol id="elist" style="list-style:none;margin:0;padding:0"></ol>
+<div class="row" style="margin-top:8px"><button id="shuf" class="s">枠順をシャッフル</button><button id="clr" class="s">全員外す</button></div>
+<h3>出走者を増やす</h3>
+<p class="n">登録済みの子を選択すると出走メンバーに入ります。まだ登録していない子は、下のボタンから登録すると、そのまま出走メンバーに入ります。</p>
+<div id="pool"></div>
+<button id="newrun" class="m" style="width:100%;margin-top:10px">+ 新しく登録して出走させる</button>
+<h3>参加者をまとめて登録</h3>
+<p class="n">名前か設定文を1行に1人ずつ書くと、全員が出走メンバーに入ります。「値:65」と書くと、ダイスの合計値も入ります。</p>
+<details class="more"><summary>くわしく</summary><p>名前だけの子は、見た目がおまかせになります。登録済みの名前は、登録済みのデータを使います。設定文で見た目を書いていない部分は、次の色で登録します。</p><ul class="dl"><li>髪:茶(毛先は髪と同じ色)</li><li>服・下:青</li><li>手:肌</li><li>脚・靴:濃い紺(#23243a)</li><li>柄・靴の縁・リボン・フード:なし</li><li>髪型:ショート</li></ul></details>
+<textarea id="ebulk" aria-label="参加者の一覧(1行に1人)" style="height:140px" placeholder="(書き方の例)&#10;スパークダーター 値:65&#10;ユキノシズク 差し 値:58&#10;ベニカガリ"></textarea>
+<style>
+.opt{display:flex;gap:10px;align-items:flex-start;background:var(--pn);border:2px solid transparent;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--ac)}
+.opt input{width:22px;height:22px;margin:2px 0 0;accent-color:#ffd84a;flex:none}
+.opt b{display:block;font-size:15px}.opt span{font-size:13px;opacity:.8}
+fieldset{border:0;padding:0;margin:10px 0 0}legend{font-size:14px;font-weight:700;padding:0}
+</style>
+<fieldset><legend>今の出走メンバーをどうするか</legend>
+<label class="opt"><input type="radio" name="ermode" id="erAdd" checked><div><b>そのまま残して、後ろに追加する</b><span id="ecurA"></span></div></label>
+<label class="opt"><input type="radio" name="ermode" id="erRep"><div><b>全員外して、この一覧の子だけにする</b><span id="ecurR"></span></div></label>
+</fieldset>
+<div class="row" style="margin-top:6px"><button id="ebulkgo" class="m">まとめて出走させる</button></div>
+<p id="ebmsg" style="font-size:13px;color:var(--ac);margin:6px 0 0"></p>
+<h3>値で着順を決める</h3>
+<p class="n">企画のダイス判定などで出た合計値を入れると、その値のとおりの着順・着差でレースが進みます。オフのときは、脚質や調子によって着順がランダムに決まります。値が高い順に着順、値の差から着差が決まります。値は1以上の整数で入れてください。同じ値は同着、空欄の子は値のある子より後ろです。</p>
+<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dmode" class="ck"> 値で着順を決める</label></div>
+<div id="dvw"><h3>それぞれの値</h3><ol id="dvals" style="list-style:none;margin:0;padding:0"></ol></div>
+<div class="pr"><label for="dsc">1点あたりの着差(馬身)<small>初期値 0.25(4点差で1馬身)</small></label><input id="dsc" type="number" inputmode="decimal" step="0.05" min="0.01" max="5"></div>
+<div id="dpw"><h3>予想される結果</h3><ol id="dprev"></ol></div>
+<button class="m" id="torace" style="width:100%;margin-top:20px">この出走表でレースへ</button>
+</div></div>
+
+<style>
+#v_help h3{font-size:17px;margin:28px 0 8px;color:var(--ac);scroll-margin-top:12px}
+#v_help p,#v_help li{font-size:15px;line-height:1.7}
+#v_help ol,#v_help ul{padding-left:1.3em;margin:6px 0}
+#v_help code,#v_help pre{background:rgba(0,0,0,.35);border-radius:8px;font-size:13px}
+#v_help code{padding:1px 5px}
+#v_help pre{padding:10px;overflow-x:auto;white-space:pre;margin:8px 0}
+.toc{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;margin:0 -2px}
+.toc a{flex:none;color:var(--ink);background:var(--pn);border-radius:999px;padding:7px 12px;font-size:13px;text-decoration:none;font-weight:700}
+.lead{background:var(--ac);color:#1a1a1a;border-radius:16px;padding:14px 16px;margin:10px 0 4px}
+.lead ol{margin:4px 0 0}
+.sty{display:grid;grid-template-columns:4.5em minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;font-size:13px}
+.sty .hd{opacity:.65;font-size:12px}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:5px}
+.tip{border-left:4px solid var(--ac);background:var(--pn);border-radius:0 12px 12px 0;padding:8px 12px;margin:10px 0;font-size:14px}
+dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;opacity:.9}
+</style>
+<div id="v_help" class="view" hidden><div class="wrap">
+<h2>遊び方ガイド</h2>
+<p class="n">自分のオリウマ娘を登録して、3Dのコースで走らせるツールです。データはこのブラウザの中だけに保存されます。</p>
+<nav class="toc" aria-label="ガイドの目次"><a href="#g1">まず走らせる</a><a href="#g2">登録</a><a href="#g3">出走表</a><a href="#g4">レース</a><a href="#g5">値で着順</a><a href="#g6">脚質</a><a href="#g7">設定文</a><a href="#g8">調整</a><a href="#g9">困ったとき</a></nav>
+
+<div class="lead" id="g1"><strong>まずは走らせてみる</strong><ol><li>上の「レース」タブを開く</li><li>下の「スタート」を押す</li><li>「カメラ」を押して、追走・真横・正面に切り替えて楽しむ</li></ol>最初はサンプルのウマ娘が8人登録されています。</div>
+
+<h3 id="g2">ウマ娘を登録する</h3>
+<p>「ウマ娘」タブで登録・編集します。</p>
+<ul>
+<li><strong>新しく登録する</strong>:名前・脚質・髪型・色を決めて「保存」。上のプレビューで3Dの姿を確かめながら編集できます</li>
+<li><strong>見た目をおまかせで決める</strong>:選択するたびに、髪型と色がランダムに変わります。「脚質も決める」にチェックすると、脚質も5種類から1つ選ばれます。「保存」を押すまでは登録されないので、気に入るまで何度でも選び直せます。名前は変わりません</li>
+<li><strong>編集</strong>:一覧のカードを選択。削除は「削除」を2回押すと確定します</li>
+<li><strong>柄・靴の縁・リボン・フード</strong>:「あり」にチェックしたときだけ付きます</li>
+<li><strong>右脚・左脚</strong>:本人から見た左右です(正面から見ると逆)</li>
+</ul>
+<p><strong>参照画像から色を取る(スポイト)</strong></p>
+<ol><li>編集画面の「参照画像から色を取る」で画像を選ぶ</li><li>「髪」などのボタンで取りたい場所を選ぶ</li><li>画像の該当部分を選択。色が入り、次の場所へ自動で進みます</li></ol>
+<div class="tip">全身の立ち絵だと取りやすいです。画像はどこにも送信されません。</div>
+<p><strong>設定文でまとめて登録</strong>:一覧の下の欄に設定文(<a href="#g7" style="color:var(--ac)">書き方</a>)を貼って「設定文から登録する」。1行1人で、何人でも一度に登録できます。名前だけの行は、見た目がおまかせになります。</p>
+
+<h3 id="g3">出走表を組む</h3>
+<ul>
+<li><strong>出走者を増やす</strong>:「出走者を増やす」で登録済みの子を選択すると出走メンバーに入ります(2〜18人)。まだ登録していない子は「+ 新しく登録して出走させる」を押し、名前や見た目を決めて保存すると、そのまま出走メンバーに加わります</li>
+<li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
+<li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
+<li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
+<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200・4000m。1周は「標準」が2000m、「中山風」が1667mです。1周より長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
+<li><strong>景色</strong>:昼・夕焼け・夜</li>
+<li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
+<li><strong>コースの形</strong>:標準(左回り・1周2000m・平ら)と、中山風(右回り・1周1667m)から選べます。中山風はゴール前に上り坂があり、2500mのレースでは坂を2回上ります。坂は見やすいように実際より大きくしています。変わるのは見た目だけで、タイムや着順の決まり方は同じです</li>
+<li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が400mごとに並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
+</ul>
+<p>「この出走表でレースへ」でレース画面に移ります。</p>
+
+<h3 id="g4">レースを見る</h3>
+<ul>
+<li><strong>スタート</strong>:発走。走っている間は一時停止・再開に変わります</li>
+<li><strong>リセット</strong>:ゲートに戻ります</li>
+<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
+<li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
+<li><strong>×1</strong>:再生速度(×2・×0.5)</li>
+<li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
+<li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。選んだ子の足元には光の輪が出ます(俯瞰では出ません)</li>
+</ul>
+<p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
+
+<h3 id="g5">値で着順を決める</h3>
+<p>企画のダイス判定で決まった結果を、3Dのレースで再現します。</p>
+<ol><li>出走表で「値で着順を決める」をオン</li><li>すぐ下の「それぞれの値」の欄に、企画のダイス判定などで出た合計値を入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
+<ul>
+<li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)。ゴールの瞬間、前の子との間に着差のぶんだけ距離が開きます</li>
+<li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
+<li>値は1以上の整数で入れます。小数や0以下の数字を入れるとお知らせが出て、直すまで空欄と同じ扱いになります</li>
+<li>同じ値は同着、空欄の子は値のある子より後ろになります。レース中の順位表は、同着の子が全員ゴールすると同じ番号にそろいます</li>
+<li>オフのときは、脚質や調子によって着順がランダムに決まります</li>
+<li>「参加者をまとめて登録」で <code>スパークダーター 値:65</code> のように書くと、参加者とダイスの値を一度に入れられます(値は全角の数字でも読み取れます)</li>
+<li>途中は脚質らしく走り、最後に結果どおりにゴールします</li>
+</ul>
+<div class="tip">ダイスの振れ幅が大きい企画では「1点あたりの着差」を小さく(0.1など)すると、着差が開きすぎません。</div>
+
+<h3 id="g6">脚質の特徴</h3>
+<p>前半と後半の速さの倍率です(「調整」タブの今の設定)。棒が長いほど速く走ります。</p>
+<div class="sty"><span class="hd"></span><span class="hd">前半</span><span class="hd">後半</span></div>
+<div class="sty" id="stybars"></div>
+<ul>
+<li><strong>大逃げ</strong>:序盤に大きく引き離し、後半は失速。逃げ切るか捕まるか</li>
+<li><strong>逃げ</strong>:序盤から先頭へ。後半は少し落ちる</li>
+<li><strong>先行</strong>:前のほうで安定して走る</li>
+<li><strong>差し</strong>:中団から後半に伸びる</li>
+<li><strong>追込</strong>:最後方から直線で一気に伸びる</li>
+<li><strong>ランダム</strong>:レースごとに5種類から決まる</li>
+</ul>
+<p>初期値では、どの脚質も同じくらい勝てるようにしています(実際の競馬の有利・不利は取り入れていません)。</p>
+<p>このほか、毎回の調子・ラストスパート・バテ(3人に1人くらい)で結果が変わります。</p>
+
+<h3 id="g7">設定文の書き方</h3>
+<p>1行で1人を表す、共有用の書き方です。スレやチャットに貼って交換できます。</p>
+<pre>名前 脚質 項目:色 項目:色 … 髪型:ショート</pre>
+<ul>
+<li>先頭に名前。そのあとは順番自由で、スペース(半角・全角どちらでも)で区切る</li>
+<li><strong>脚質</strong>:大逃げ・逃げ・先行・差し・追込(書かなければランダム)</li>
+<li><strong>項目</strong>:髪・毛先・服・柄・下(スカート)・手・右脚・左脚・脚(両脚)・靴・靴の縁・リボン・フード</li>
+<li><strong>髪型</strong>:ショート・ポニー・ロング</li>
+<li><strong>柄・靴の縁・リボン・フード</strong>:付けないときは <code>リボン:なし</code> のように書く(フードは、書かなければ付きません)</li>
+<li><strong>フード</strong>:頭にかぶったフードの色。<code>フード:#2f5a35</code> のように書く。耳はフードの外に出ます</li>
+<li><strong>書かなかった項目</strong>:髪:茶・服と下:青・手:肌・脚と靴:濃い紺・柄などは「なし」・髪型:ショートになります(毛先は髪と同じ色)。名前だけの行は、見た目がおまかせになります</li>
+<li><strong>色の名前</strong>:黒・白・赤・青・紺・水色・黄・緑・橙・桃・紫・茶・明るい茶・栗毛・鹿毛・金・銀・芦毛・灰・肌。それ以外は <code>#ff8800</code> のような色コード</li>
+</ul>
+<p>見本:</p>
+<pre>ユキノシズク 差し 髪:芦毛 毛先:水色 服:白 柄:水色 下:水色 脚:白 靴:銀 リボン:水色 髪型:ロング
+ベニカガリ 大逃げ 髪:#7a1f1f 毛先:赤 服:黒 柄:赤 下:黒 手:黒 脚:黒 靴:赤 靴の縁:金 髪型:ポニー</pre>
+<p><strong>書き出し</strong>:一覧の「全員分をコピー」、または編集画面の「このキャラの設定文を出力」で、登録した子を設定文にできます。</p>
+<p><strong>立ち絵から設定文を作るには</strong></p>
+<ul>
+<li><strong>自分で作る</strong>:ウマ娘タブの編集画面で、スポイトを使って画像から色を取り、髪型やリボンを選んで保存します。そのあと「このキャラの設定文を出力」で設定文にできます。AIがなくてもこれで十分です</li>
+<li><strong>AIに作ってもらう</strong>:画像を読めるAI(ChatGPT・Gemini・Claudeなど)を使える場合は、立ち絵と一緒に下の依頼文を送ると、設定文を作ってもらえます</li>
+</ul>
+<pre id="aiprompt" style="white-space:pre-wrap">この画像のキャラクターの見た目を、次の形式の1行で書いてください。
+形式:名前 脚質 項目:色 … 髪型:○○
+名前:(ここに名前)
+脚質:大逃げ・逃げ・先行・差し・追込のどれか(なければ省略)
+項目:髪・毛先・服・柄・下・手・右脚・左脚・靴・靴の縁・リボン・フード(ないものは書かない。フードは頭にかぶっているときだけ)
+色:#rrggbb の色コードで書く
+髪型:ショート・ポニー・ロングのどれか
+右脚・左脚は本人から見た左右。説明は不要で、1行だけ答えてください。</pre>
+<div class="row"><button id="aicopy" class="s">依頼文をコピー</button><span id="aimsg" style="font-size:13px;color:var(--ac)"></span></div>
+
+<h3 id="g8">パラメータ調整</h3>
+<p>「調整」タブで、レースの性格を変えられます。黄色い枠は初期値から変えた項目です。「適用」で保存、「デフォルトに戻す」→「適用」で元通りになります。</p>
+<ul>
+<li>逃げを粘らせたい → 「逃げ 後半」を上げる</li>
+<li>波乱を増やしたい → 「調子のばらつき」を上げる</li>
+<li>差し・追込を届きやすく → 「前半と後半の境目」を下げる</li>
+<li>番狂わせを減らしたい → 「調子のばらつき」を下げる</li>
+</ul>
+<p>地点の数字はレース距離の割合です(0.72 なら72%走ったところ)。各項目に書いてある範囲を超えた数字は、「適用」のときに上限か下限に直して、お知らせを出します。</p>
+<p>数字を変えたときの目安です(2000m・10人・各脚質2人で、くり返し計算した平均)。</p>
+<table><thead><tr><th>項目</th><th>変えたときの目安</th></tr></thead><tbody>
+<tr><td>基本の速さ</td><td>勝ち時計が、5で約97秒、15(初期値)で約33秒、30で約17秒</td></tr>
+<tr><td>前半と後半の境目</td><td>0.6(初期値)でほぼ互角、0.5で追込の勝率が約4割、0.8で大逃げの勝率が約7割</td></tr>
+<tr><td>脚質の前半・後半</td><td>先行の前半だけを0.02上げると、先行の勝率が約20%→37%、0.05上げると約67%</td></tr>
+<tr><td>調子のばらつき</td><td>1着と最下位の差が、0で約13馬身、0.035(初期値)で約24馬身、0.1で約57馬身</td></tr>
+<tr><td>走りの揺れ幅</td><td>1着と最下位の差が、0で約20馬身、0.1で約44馬身</td></tr>
+<tr><td>スパートの伸び</td><td>0.3にすると、勝ち時計が約1秒速くなる</td></tr>
+<tr><td>バテの大きさ</td><td>0.3にすると、1着と最下位の差が約24馬身→30馬身</td></tr>
+</tbody></table>
+<p>スパート開始地点・バテる確率・バテ始める地点は、変えても結果への影響は小さめです。「値で着順を決める」のときは、どの項目を変えても着順は変わりません。</p>
+
+<h3 id="g9">困ったとき</h3>
+<dl class="qa">
+<dt>登録した子が消えた/別の端末にいない</dt><dd>データは使っているブラウザごとに保存されます。別の端末やブラウザに移すときは、設定文で書き出して、移した先で登録してください。</dd>
+<dt>コピーボタンでコピーできない</dt><dd>アプリによっては自動コピーが許可されていません。画面に出た設定文を指で選んでコピーしてください。</dd>
+<dt>3Dが表示されない/「3Dの部品を読み込めませんでした」と出る</dt><dd>3Dの部品をネットから読み込むので、通信できる状態か確かめて「再読み込み」を選択してください。学校や会社のネットでは読み込めないことがあります。何度やっても表示されないときは、別のブラウザ(ChromeやSafariなど)で開いてみてください。</dd>
+<dt>レースが重い</dt><dd>人数を減らすか、俯瞰以外のカメラにすると軽くなることがあります。</dd>
+</dl>
+<button class="m" data-go="race" style="width:100%;margin-top:24px">レースへ</button>
+<p style="margin:28px 0 0;font-size:13px;text-align:center;opacity:.8"><a href="https://post-tools.github.io/" target="_blank" rel="noopener" style="color:inherit">ほかのツールを見る（ツール置き場）</a></p>
+<p style="margin:10px 0 0;font-size:11px;line-height:1.6;opacity:.55;text-align:center">本ツールは非公式・無償の創作支援ツールです（公式とは無関係です）。利用に伴うトラブルや損害について製作者は責任を負いません。</p>
+</div></div>
+
+<div id="v_param" class="view" hidden><div class="wrap">
+<h2>パラメータ調整</h2><p class="n">黄色い枠は初期値から変えた項目です。「適用」で保存して、次のレースから使います。地点は、レースの距離を0〜1で表した割合です。</p>
+<div id="pf"></div>
+<div class="row" style="margin-top:18px;justify-content:space-between"><button id="pdef">デフォルトに戻す</button><button id="papply" class="m">適用</button></div>
+<p class="n" id="pmsg" style="margin-top:8px"></p>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=id=>document.getElementById(id);
+// コースの形。L:直線の長さ R:内ラチの半径 FIN:ゴールの位置 P:1周の長さ(どれもコース上の単位)。「出走表」の「コースの形」で変わる
+let L=120,R=42,CP=Math.PI*R,P=2*L+2*CP,FIN=L*0.72;
+const W=24,M=2000/P,TF=3.6;
+// lap:1周(m) R:内ラチの半径 st:ゴール前の直線(m) right:右回り hill:高さ[ゴールまでの残り(m),高さ(m)] up:高さを大げさに見せる倍率
+// 標準の値を変えると、今までのレースの見え方が変わるので注意
+const COURSES={'標準':{lap:2000,R:42,st:0,right:false,hill:null,up:1},
+ '中山風':{lap:1667,R:34,st:310,right:true,up:7,hill:[[0,2.4],[70,2.2],[180,0],[310,0.2],[520,0.3],[733,0.5],[900,1.3],[1143,3.6],[1290,5.0],[1400,5.3],[1500,4.3],[1600,2.7]]}};
+let CNAME='標準',DIR=1,LAPM=2000,HT=null;
+// 高さの表。hill の点の間をつないでから、ならして角をなくす
+function hillTable(C){if(!C.hill)return null;const n=600,h=C.hill,pt=[...h,[C.lap,h[0][1]]];let a=[];
+  for(let i=0;i<n;i++){const rem=(((FIN-i/n*P)*M)%C.lap+C.lap)%C.lap;let j=0;while(j<pt.length-2&&rem>pt[j+1][0])j++;const [r0,h0]=pt[j],[r1,h1]=pt[j+1];a.push(h0+(h1-h0)*(rem-r0)/(r1-r0))}
+  for(let k=0;k<3;k++)a=a.map((_,i)=>{let v=0;for(let q=-6;q<=6;q++)v+=a[(i+q+n)%n];return v/13});
+  const mn=Math.min(...a);return a.map(v=>(v-mn)*C.up/M)}
+// 位置 s の地面の高さ。平らなコースではいつも0
+function hgt(s){if(!HT)return 0;const n=HT.length,q=(((s%P)+P)%P)/P*n,i=Math.floor(q)%n,f=q-Math.floor(q);return HT[i]*(1-f)+HT[(i+1)%n]*f}
+const slope=s=>HT?(hgt(s+0.5)-hgt(s-0.5)):0;
+function setCourse(k){CNAME=COURSES[k]?k:'標準';const C=COURSES[CNAME];R=C.R;CP=Math.PI*R;LAPM=C.lap;P=C.lap/M;L=P/2-CP;FIN=C.st?C.st/M:L*0.72;DIR=C.right?-1:1;HT=hillTable(C)}
+const GATE=[['#f4f4f4','#111'],['#222222','#fff'],['#d7322f','#fff'],['#2557d6','#fff'],['#f2cf1d','#111'],['#2a9a4c','#fff'],['#ef8a1b','#fff'],['#f48fb8','#111']];
+const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),look=new THREE.Vector3(0,0,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')};
+let NRUN=8;
+function waku(i,n){if(n<=8)return i;const b=Math.floor(n/8),e=n%8;let c=0;for(let f=0;f<8;f++){c+=b+(f>=8-e?1:0);if(i<c)return f}return 7}
+const gc=i=>GATE[waku(i,NRUN)];
+const STYK=['大逃げ','逃げ','先行','差し','追込'],SK={'大逃げ':'oonige','逃げ':'nige','先行':'senko','差し':'sashi','追込':'oikomi'};
+const DEF={base:15,sw:0.6,oonige1:1.085,oonige2:0.92,nige1:1.05,nige2:0.965,senko1:1.025,senko2:1.0,sashi1:0.995,sashi2:1.05,oikomi1:0.97,oikomi2:1.1,form:0.035,noise:0.03,kickAt:0.72,kick:0.06,fadeP:0.35,fadeAt:0.82,fade:0.06};
+const PSPEC=[['全体',[['base','基本の速さ',0.5,5,40,'大きいほど速く、短い時間で終わる']]],
+ ['脚質(1.00が基準、大きいほど速い)',[['sw','前半と後半の境目',0.05,0.1,0.9,'大きいほど大逃げ・逃げが有利'],['oonige1','大逃げ 前半',0.005,0.8,1.2],['oonige2','大逃げ 後半',0.005,0.8,1.2],['nige1','逃げ 前半',0.005,0.8,1.2],['nige2','逃げ 後半',0.005,0.8,1.2],['senko1','先行 前半',0.005,0.8,1.2],['senko2','先行 後半',0.005,0.8,1.2],['sashi1','差し 前半',0.005,0.8,1.2],['sashi2','差し 後半',0.005,0.8,1.2],['oikomi1','追込 前半',0.005,0.8,1.2],['oikomi2','追込 後半',0.005,0.8,1.2]],'0.01の差でも勝ちやすさが変わります。少しずつ変えるのがおすすめです。'],
+ ['ランダム要素',[['form','調子のばらつき(±)',0.005,0,0.2,'大きいほど番狂わせと着差が増える'],['noise','走りの揺れ幅(±)',0.005,0,0.1,'大きいほど番狂わせと着差が増える']]],
+ ['ラストスパート',[['kickAt','スパート開始地点',0.01,0.3,0.98,'小さいほど早く始まる(影響は小さい)'],['kick','スパートの伸び 最大',0.005,0,0.3,'大きいほど終盤に全員が加速しやすい']]],
+ ['バテ',[['fadeP','バテる確率',0.05,0,1,'1なら全員がバテる(影響は小さい)'],['fadeAt','バテ始める地点',0.01,0.3,0.98,'小さいほど早くバテる(影響は小さい)'],['fade','バテの大きさ 最大',0.005,0,0.3,'大きいほど終盤に失速しやすい']]]];
+// 12/23より前の脚質の初期値。保存した設定(v の印が無いもの)で脚質がこのままなら、変えていない人なので新しい初期値を使う
+const OLDSTY={sw:0.6,oonige1:1.085,oonige2:0.93,nige1:1.05,nige2:0.97,senko1:1.025,senko2:1.0,sashi1:0.995,sashi2:1.035,oikomi1:0.97,oikomi2:1.06};
+let PR={...DEF};try{const p=JSON.parse(localStorage.getItem('race3dp')||'null');if(p&&!p.v&&Object.keys(OLDSTY).every(k=>p[k]===OLDSTY[k]))for(const k in OLDSTY)delete p[k];if(p)for(const k in DEF)if(typeof p[k]==='number'&&isFinite(p[k]))PR[k]=p[k]}catch(e){}
+const sty=st=>[PR[SK[st]+'1'],PR[SK[st]+'2']];
+// 1馬身の長さ(コース上の単位)。ランナーの大きさに合わせて、着差が見た目で分かる長さにしている
+const BAMI=1.5;
+function mtxt(m){if(m===0)return '同着';if(m<0.1)return 'ハナ';if(m<0.2)return 'アタマ';if(m<0.4)return 'クビ';if(m<0.6)return '1/2馬身';if(m<0.85)return '3/4馬身';if(m>=10)return '大差';
+  if(m<2.5){const q=Math.round(m*4)/4,w=Math.floor(q),f=['','1/4','1/2','3/4'][Math.round((q-w)*4)];return w+(f?' '+f:'')+'馬身'}
+  if(m<5){const q=Math.round(m*2)/2,w=Math.floor(q);return w+(q>w?' 1/2':'')+'馬身'}return Math.round(m)+'馬身'}
+// 着順の値は1以上の整数だけ。それ以外(小数・0以下・空欄)は null = 値なしとして扱う
+function dval(v){const n=parseFloat(v);return Number.isSafeInteger(n)&&n>=1?n:null}
+function diceCalc(vals,sc,n){
+  const a=[];for(let i=0;i<n;i++){a.push({i,v:dval(vals[i]),rnd:Math.random()})}
+  a.sort((x,y)=>(x.v===null)-(y.v===null)||(y.v??0)-(x.v??0)||x.rnd-y.rnd);
+  let cum=0,rank=1;a.forEach((o,k)=>{if(k){const p=a[k-1];o.m=(o.v!==null&&p.v!==null)?Math.min(20,(p.v-o.v)*sc):2;cum+=o.m;rank=o.m===0?rank:k+1}else o.m=null;o.cum=cum;o.rank=rank});
+  return a}
+function pos(s,d,o){
+  s=((s%P)+P)%P;const r=R+d;let x,z;
+  if(s<L){x=-L/2+s;z=r}
+  else if(s<L+CP){const t=(s-L)/R;x=L/2+r*Math.sin(t);z=r*Math.cos(t)}
+  else if(s<2*L+CP){x=L/2-(s-L-CP);z=-r}
+  else{const t=(s-2*L-CP)/R;x=-L/2-r*Math.sin(t);z=-r*Math.cos(t)}
+  return o.set(x*DIR,hgt(s),z);
+}
+// ---- scene ----
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('c').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fd4f2);scene.fog=new THREE.Fog(0xbfe2f5,280,760);
+const camera=new THREE.PerspectiveCamera(50,1,0.5,1600);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.47;controls.minDistance=12;controls.maxDistance=480;
+const hemi=new THREE.HemisphereLight(0xe2f3ff,0x5a7a48,1.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(90,160,70);sun.castShadow=true;
+{const c=sun.shadow.camera;c.left=-150;c.right=150;c.top=150;c.bottom=-150;c.near=10;c.far=460;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005}
+scene.add(sun);
+const skyGeo=new THREE.SphereGeometry(900,40,20),skyMesh=new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));scene.add(skyMesh);
+const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(34,40),new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false}));scene.add(sunDisc);
+const SKY={'昼':{st:[[0,0xd6eefa],[0.18,0x9fd0f2],[0.6,0x4f97dc]],fog:0xbfe2f5,hs:0xe2f3ff,hg:0x5a7a48,hi:1.0,sc:0xffffff,si:1.7,sp:[90,160,70],disc:false},
+ '夕焼け':{st:[[0,0xffc27a],[0.1,0xff9560],[0.26,0xe36f86],[0.5,0x7a58a6],[0.85,0x2e3270]],fog:0xf2b08a,hs:0xffd2b0,hg:0x6a5070,hi:1.0,sc:0xffb070,si:1.9,sp:[-230,42,-170],disc:true},
+ '夜':{st:[[0,0x2b3756],[0.12,0x172140],[0.5,0x080d1e]],fog:0x141c30,hs:0x9fb0dd,hg:0x2a3438,hi:0.75,sc:0xc9d8ff,si:0.85,sp:[-160,150,-130],disc:true,dc:0xf3f0dc,stars:true}};
+// 星(夜だけ表示)
+const stars=(()=>{const n=700,pa=[];for(let i=0;i<n;i++){const u=Math.random()*Math.PI*2,v=0.08+Math.random()*0.9,r=850;pa.push(r*Math.cos(u)*Math.sqrt(1-v*v),r*v,r*Math.sin(u)*Math.sqrt(1-v*v))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));m.visible=false;scene.add(m);return m})();
+// 景色 k(昼/夕焼け/夜)と雨 rain(true/false)。雨のときは空と霧を灰色に寄せ、日差しを弱める
+function setSky(k,rain){const S=SKY[k]||SKY['昼'],p=skyGeo.attributes.position,cols=[],c=new THREE.Color(),a=new THREE.Color(),b=new THREE.Color(),gray=new THREE.Color(0x6f7782);
+  for(let i=0;i<p.count;i++){const h=Math.max(0,p.getY(i)/900);let j=0;while(j<S.st.length-1&&h>S.st[j+1][0])j++;
+    if(j>=S.st.length-1)c.setHex(S.st[j][1]);else{const [h0,c0]=S.st[j],[h1,c1]=S.st[j+1];c.copy(a.setHex(c0)).lerp(b.setHex(c1),(h-h0)/(h1-h0))}if(rain)c.lerp(gray,0.6);cols.push(c.r,c.g,c.b)}
+  skyGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  scene.fog.color.setHex(S.fog);if(rain)scene.fog.color.lerp(gray,0.6);scene.background.copy(scene.fog.color);scene.fog.near=rain?110:280;scene.fog.far=rain?520:760;
+  hemi.color.setHex(S.hs);hemi.groundColor.setHex(S.hg);hemi.intensity=S.hi*(rain?0.85:1);
+  sun.color.setHex(S.sc);sun.intensity=S.si*(rain?0.45:1);sun.position.set(...S.sp);
+  stars.visible=!!S.stars&&!rain;sunDisc.material.color.setHex(S.dc||0xffd9a0);sunDisc.visible=S.disc&&!rain;sunDisc.position.set(...S.sp).normalize().multiplyScalar(860);sunDisc.position.y=Math.max(sunDisc.position.y,60);sunDisc.lookAt(0,0,0)}
+
+const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const white=std(0xffffff);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),std(0x8cc86e));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.1;ground.receiveShadow=true; // 走路(高さ0.03)と近すぎると、角度によって地面の色が走路の上に出る
+scene.add(ground);
+
+// track(コースの形を変えると buildCourse が作り直す)
+let trackMesh=null,bankMat=null;
+function buildTrack(){const N=480,pa=[],ca=[],na=[],idx=[];
+ for(let i=0;i<=N;i++){const s=i/N*P;pos(s,-0.8,tmp);pos(s,W+0.8,tmp2);
+  pa.push(tmp.x,tmp.y+0.03,tmp.z,tmp2.x,tmp2.y+0.03,tmp2.z);ca.push(1,1,1,1,1,1);
+  let nx=0,nz=0;const sl=slope(s);if(sl){pos(s-0.3,0,tmp);pos(s+0.3,0,tmp2);const l=Math.hypot(tmp2.x-tmp.x,tmp2.z-tmp.z);nx=-sl*(tmp2.x-tmp.x)/l;nz=-sl*(tmp2.z-tmp.z)/l}
+  const q=Math.hypot(nx,1,nz);na.push(nx/q,1/q,nz/q,nx/q,1/q,nz/q);
+  if(i<N){const a=i*2;if(DIR>0)idx.push(a,a+1,a+2,a+1,a+3,a+2);else idx.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));
+ g.setAttribute('normal',new THREE.Float32BufferAttribute(na,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ca,3));g.setIndex(idx);
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}));m.receiveShadow=true;courseG.add(m);trackMesh=m;
+ // 坂のあるコースでは、コースの両わきを土手にして地面とつなぐ
+ bankMat=null;if(!HT)return;bankMat=new THREE.MeshStandardMaterial({color:BANK,side:THREE.DoubleSide,roughness:.95});
+ for(const [d,o] of[[-0.8,-1.5],[W+0.8,1.5]]){const bp=[],bi=[];
+  for(let i=0;i<=N;i++){const s=i/N*P,h=hgt(s);pos(s,d,tmp);pos(s,d+o*h+Math.sign(o)*0.3,tmp2);bp.push(tmp.x,h+0.03,tmp.z,tmp2.x,-0.15,tmp2.z);if(i<N){const a=i*2;bi.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setIndex(bi);bg.computeVertexNormals();
+  const bm=new THREE.Mesh(bg,bankMat);bm.receiveShadow=true;courseG.add(bm)}}
+const BANK=0x4d7f3c;
+// コースの色。芝は緑の縞、ダートは茶色の縞。雨のときは濡れて暗く、少しつやが出る
+const SURF={'芝':[0x2f8f3e,0x3aa64a],'ダート':[0x9a6a42,0xa8784e]};
+function paintTrack(sf,wet){const [h1,h2]=SURF[sf]||SURF['芝'],c1=new THREE.Color(h1),c2=new THREE.Color(h2),ca=trackMesh.geometry.attributes.color,n=ca.count/2;
+  if(wet){c1.multiplyScalar(0.72);c2.multiplyScalar(0.72)}
+  for(let i=0;i<n;i++){const c=(Math.floor(i/8)%2)?c1:c2;ca.setXYZ(i*2,c.r,c.g,c.b);ca.setXYZ(i*2+1,c.r,c.g,c.b)}
+  ca.needsUpdate=true;trackMesh.material.roughness=wet?0.45:0.9;if(bankMat)bankMat.color.setHex(BANK).multiplyScalar(wet?0.8:1)}
+// 雨粒。カメラのまわりの箱の中で線を落とし、下まで来たら上に戻す
+const rainFx=(()=>{const n=1800,B=70,H=55,pa=new Float32Array(n*6);
+  for(let i=0;i<n;i++){const x=(Math.random()*2-1)*B,y=Math.random()*H,z=(Math.random()*2-1)*B;pa.set([x,y,z,x+0.15,y+1.3,z],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pa,3));
+  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xc4d0dc,transparent:true,opacity:.55}));m.frustumCulled=false;m.visible=false;scene.add(m);
+  return {m,update(dt){if(!m.visible)return;m.position.set(camera.position.x,Math.max(0,camera.position.y-30),camera.position.z);
+    const a=g.attributes.position.array,dy=46*dt;for(let i=0;i<n;i++){const j=i*6;a[j+1]-=dy;a[j+4]-=dy;if(a[j+1]<0){a[j+1]+=H;a[j+4]+=H}}g.attributes.position.needsUpdate=true}}})();
+// 出走表の景色・天気・コースをまとめて反映する
+function applyScene(){const E=DB.entry,rain=E.weather==='雨',cn=COURSES[E.course]?E.course:'標準';if(cn!==CNAME)buildCourse(cn);setSky(E.sky||'昼',rain);paintTrack(E.surface||'芝',rain);rainFx.m.visible=rain}
+// 追いかけている子の足元に出す光の輪
+const spotFx=(()=>{const g=new THREE.Group(),mt=o=>new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,2.0,48),mt(.9)),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),mt(.22));
+  ring.rotation.x=disc.rotation.x=-Math.PI/2;g.add(disc,ring);g.visible=false;scene.add(g);let ph=0;
+  return {update(dt){const r=focus;g.visible=!!r&&camMode!=='free';if(!g.visible)return;ph+=dt*3;
+    g.position.set(r.g.position.x,(r.gy||0)+0.09,r.g.position.z);g.rotation.set(-Math.atan(r.sl||0),r.g.rotation.y,0,'YXZ');const k=1+0.08*Math.sin(ph);g.scale.set(k,1,k)}}})();
+// lake
+{const m=new THREE.Mesh(new THREE.CircleGeometry(14,48),new THREE.MeshStandardMaterial({color:0x4aa3d8,roughness:.25}));m.rotation.x=-Math.PI/2;m.scale.set(2.6,1,1);m.position.set(-5,0.04,4);scene.add(m)}
+// rails
+function rail(d){const pts=[];for(let i=0;i<260;i++){const v=pos(i/260*P,d,new THREE.Vector3());v.y+=1.1;pts.push(v)}
+ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),520,0.13,6,true),white);m.castShadow=true;courseG.add(m);
+ const n=Math.ceil(P/4),im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.07,1.1,6),white,n),mx=new THREE.Matrix4();
+ for(let i=0;i<n;i++){pos(i*4,d,tmp);im.setMatrixAt(i,mx.makeTranslation(tmp.x,tmp.y+0.55,tmp.z))}courseG.add(im)}
+// finish
+function buildFinish(){pos(FIN,W/2,tmp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(0.7,W+1.6),white);fl.rotation.x=-Math.PI/2;fl.position.set(tmp.x,tmp.y+0.06,tmp.z);courseG.add(fl);
+ pos(FIN,W+2,tmp);const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,8,10),white);pole.position.set(tmp.x,tmp.y+4,tmp.z);pole.castShadow=true;courseG.add(pole);
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,0.25,28),std(0xe0302a));disc.rotation.x=Math.PI/2;disc.position.set(tmp.x,tmp.y+8.4,tmp.z);courseG.add(disc);}
+// grandstand + crowd(コースの形に合わせて standG・screenG・innerG の位置を動かす)
+const standG=new THREE.Group(),screenG=new THREE.Group();scene.add(standG,screenG);
+{const sm=std(0xd9dde3),z0=R+W+10;
+ for(let k=0;k<6;k++){const h=(k+1)*1.6,b=new THREE.Mesh(new THREE.BoxGeometry(150,h,3),sm);b.position.set(10,h/2,z0+k*3);b.castShadow=b.receiveShadow=true;standG.add(b)}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(154,0.7,22),std(0x1f3d7a));roof.position.set(10,15,z0+7);roof.castShadow=true;standG.add(roof);
+ for(let x=-60;x<=80;x+=28){const p=new THREE.Mesh(new THREE.BoxGeometry(0.8,15,0.8),sm);p.position.set(x,7.5,z0+17);standG.add(p)}
+ const n=900,cr=new THREE.InstancedMesh(new THREE.SphereGeometry(0.42,6,5),new THREE.MeshStandardMaterial({roughness:.9}),n),mx=new THREE.Matrix4(),col=new THREE.Color();
+ for(let i=0;i<n;i++){const k=Math.floor(Math.random()*6);mx.makeTranslation(-62+Math.random()*144,(k+1)*1.6+0.42,z0+k*3+(Math.random()-0.5)*2.2);cr.setMatrixAt(i,mx);cr.setColorAt(i,col.setHSL(Math.random(),0.55,0.35+Math.random()*0.4))}
+ standG.add(cr);
+ // 坂のあるコースでスタンドを持ち上げたときの土台(平らなコースでは地面の下)
+ const b=new THREE.Mesh(new THREE.BoxGeometry(150,8,18),sm);b.position.set(10,-4,z0+7.5);standG.add(b);}
+// trees
+let placeInner=()=>{};
+{const tg=new THREE.ConeGeometry(3,9,7);tg.translate(0,4.5,0);const n=100,tr=new THREE.InstancedMesh(tg,std(0x2f6b3a),n),mx=new THREE.Matrix4();let c=0;
+ const inner=[[-48,26],[50,27],[-50,-30],[-30,-33],[48,-32],[20,-28]];
+ const inS=inner.map(()=>0.7+Math.random()*0.5);c=inner.length;
+ // 内側の木は、小回りのコースでは内寄りに置く
+ placeInner=()=>{const f=R/42;inner.forEach(([x,z],i)=>tr.setMatrixAt(i,mx.makeScale(inS[i],inS[i],inS[i]).setPosition(x*f*f*DIR,0,z*f*f)));tr.instanceMatrix.needsUpdate=true};placeInner();
+ while(c<n){const x=(Math.random()-0.5)*600,z=(Math.random()-0.5)*460;
+  const out=Math.abs(z)>R+W+32||Math.abs(x)>L/2+R+W+25,st=z>R+W&&Math.abs(x-10)<95;if(!out||st)continue;
+  const s=0.7+Math.random()*0.9;tr.setMatrixAt(c++,mx.makeScale(s,s,s).setPosition(x,0,z))}
+ tr.castShadow=true;scene.add(tr);}
+// big screen
+const scv=document.createElement('canvas');scv.width=768;scv.height=256;const sctx=scv.getContext('2d');const stex=new THREE.CanvasTexture(scv);stex.colorSpace=THREE.SRGBColorSpace;
+{const f=new THREE.Mesh(new THREE.BoxGeometry(44,17,1.4),std(0x1d2430));f.position.set(18,13,-74);f.castShadow=true;screenG.add(f);
+ for(const x of[0,36]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,9,1.2),std(0x1d2430));l.position.set(x,4.5,-74);screenG.add(l)}
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(42,14),new THREE.MeshBasicMaterial({map:stex}));s.position.set(18,13,-73.25);screenG.add(s);}
+// distance boards
+function board2(txt,bg,fg,w=256,h=128,font=64){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ x.fillStyle=bg;x.beginPath();x.roundRect(4,4,w-8,h-8,22);x.fill();x.fillStyle=fg;x.font=`800 ${font}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
+ let t=txt;while(x.measureText(t).width>w-24&&t.length>2)t=t.slice(0,-2)+'…';x.fillText(t,w/2,h/2+2);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx}
+const boardTex=m=>board2(String(m),m%400?'#ffffff':'#e0302a',m%400?'#e0302a':'#ffffff');
+const BOARDS=[];
+function buildBoards(){BOARDS.length=0;const mx=LAPM===2000?1800:3800;
+ for(let m=200;m<=mx;m+=200){pos(FIN-m/M,-2.4,tmp);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:boardTex(m)}));sp.position.set(tmp.x,tmp.y+2.6,tmp.z);sp.scale.set(3.2,1.6,1);courseG.add(sp);BOARDS.push({sp,m0:m,v:m})}}
+// 2000mを超えるレースでは、同じ場所の札が「400」「2400」のように複数の値を持つ。最後尾の子がまだ通っていない値のうち、いちばん大きいものを出す
+// 1周が2000mでないコースは周ごとに札の場所がずれるので、周ごとに別の札を立てておき、最後尾の子から1周先までの札だけを見せる
+function updBoards(){const dist=RACE*M,left=runners.filter(r=>!r.done),tail=left.length?Math.min(...left.map(r=>r.dist)):RACE,rem=(RACE-tail)*M;
+  if(LAPM!==2000){for(const b of BOARDS)b.sp.visible=b.m0<=dist+0.5&&(b.m0<=rem+0.5?b.m0>rem-LAPM+100:b.m0<LAPM&&rem<LAPM);return}
+  for(const b of BOARDS){let v=b.m0;for(let m=b.m0;m<=dist+0.5;m+=2000)if(m<=rem+0.5)v=m;
+    if(v!==b.v){b.v=v;b.sp.material.map.dispose();b.sp.material.map=boardTex(v);b.sp.material.needsUpdate=true}}}
+// コースの形ごとに変わる物(走路・土手・柵・ゴール・距離の札)をまとめて作り直す
+let courseG=null;
+function buildCourse(k){
+  if(courseG){scene.remove(courseG);courseG.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.isSprite){o.material.map.dispose();o.material.dispose()}})}
+  setCourse(k);courseG=new THREE.Group();scene.add(courseG);
+  buildTrack();rail(-0.8);rail(W+0.8);buildFinish();buildBoards();
+  pos(FIN,0,tmp);standG.position.set(DIR>0?0:-20,tmp.y,R-42);screenG.position.set(DIR>0?0:-36,0,0);placeInner()}
+buildCourse('標準');
+
+function makeRunner(a){
+  const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
+  const skin=std(0xf3d2b8),hm=std(a.hair),tm=std(a.tip),jk=std(a.jacket),bt=std(a.boot),dk=std(0x1e1e24);
+  const sk=std(a.skirt);sk.side=THREE.DoubleSide;const tmD=tm.clone();tmD.side=THREE.DoubleSide;const hmD=hm.clone();hmD.side=THREE.DoubleSide;
+  const add=(geo,mat,x,y,z,par=rig)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
+  add(new THREE.CapsuleGeometry(0.42,0.75,4,12),jk,0,2.25,0);
+  if(a.stripe){const sm=std(a.stripe);for(const y of[2.45,2.05]){const b=add(new THREE.BoxGeometry(0.15,1.05,0.9),sm,0,y,0);b.rotation.z=0.75}}
+  add(new THREE.CylinderGeometry(0.45,0.63,0.55,18,1,true),sk,0,1.55,0);
+  if(a.stripe){const b=add(new THREE.BoxGeometry(0.14,0.6,1.15),std(a.stripe),0.1,1.55,0);b.rotation.z=0.7}
+  const belt=add(new THREE.TorusGeometry(0.44,0.06,6,20),dk,0,1.83,0);belt.rotation.x=Math.PI/2;
+  add(new THREE.SphereGeometry(0.42,18,14),skin,0,3.08,0);
+  add(new THREE.SphereGeometry(0.47,18,14,0,Math.PI*2,0,Math.PI*0.56),hm,0,3.12,-0.02);
+  add(new THREE.SphereGeometry(0.45,16,12),hm,0,3.03,-0.1);
+  const open=(r1,r2,h,mat,y)=>add(new THREE.CylinderGeometry(r1,r2,h,20,1,true,Math.PI*0.2,Math.PI*1.6),mat,0,y,0);
+  // フード(a.hood):頭の上と後ろを覆う球の殻。顔の前(+z側)は開けておく。体(rig)に付けたままで、別の動きは付けない
+  // フードがあるときは、下に出る髪をフードの縁より内側から出し、耳とリボンをフードの外側に出す
+  const hd=a.hood;
+  if(hd){const hc=std(hd);hc.side=THREE.DoubleSide;const gap=Math.PI*0.3;
+    add(new THREE.SphereGeometry(0.56,24,16,Math.PI/2+gap,Math.PI*2-gap*2,0,Math.PI*0.64),hc,0,3.12,-0.06)}
+  if(hd){if(a.cut==='ロング')open(0.44,0.52,0.82,tmD,2.53);else open(0.44,0.5,0.24,tmD,2.8)}
+  else if(a.cut==='ロング'){open(0.47,0.5,0.25,hmD,2.98);open(0.5,0.52,0.75,tmD,2.5)}
+  else{open(0.47,0.51,0.2,hmD,3.0);open(0.51,0.55,0.3,tmD,2.78)}
+  for(const s of[-1,1]){const e=add(new THREE.ConeGeometry(0.14,0.42,8),hm,s*0.25,hd?3.83:3.58,-0.02);e.rotation.z=-s*0.25}
+  // リボン:フードがあるときはフードの表面に乗せ、フードの丸みに沿って少し傾ける(フードに埋もれないように)
+  if(a.ribbon){const rm=std(a.ribbon),rb=new THREE.Group();rig.add(rb);if(hd){rb.position.set(0.44,3.53,0.11);rb.rotation.z=-0.75}else rb.position.set(0.36,3.45,0.08);
+    for(const s of[-1,1]){const w=add(new THREE.ConeGeometry(0.12,0.26,4),rm,s*0.12,0,0,rb);w.rotation.z=s*Math.PI/2}add(new THREE.SphereGeometry(0.07,8,6),rm,0,0,0,rb)}
+  const piv=(x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);rig.add(p);return p};
+  const legL=piv(0.2,1.5,0),legR=piv(-0.2,1.5,0),armL=piv(0.55,2.65,0),armR=piv(-0.55,2.65,0),tail=piv(0,1.75,-0.4);
+  if(a.cut==='ポニー'){const pt=hd?piv(0,2.95,-0.33):piv(0,3.2,-0.42);add(new THREE.CapsuleGeometry(0.13,0.7,4,8),hm,0,-0.4,0,pt);pt.rotation.x=hd?0.55:0.35}
+  for(const [p,c] of[[legL,a.legL],[legR,a.legR]]){add(new THREE.CapsuleGeometry(0.17,0.95,4,8),std(c),0,-0.6,0,p);add(new THREE.CapsuleGeometry(0.2,0.3,4,8),bt,0,-1.15,0.03,p);
+    if(a.trim){const r=add(new THREE.TorusGeometry(0.2,0.035,6,16),std(a.trim),0,-0.9,0.03,p);r.rotation.x=Math.PI/2}}
+  for(const p of[armL,armR]){add(new THREE.CapsuleGeometry(0.13,0.7,4,8),jk,0,-0.42,0,p);add(new THREE.SphereGeometry(0.13,10,8),std(a.hand),0,-0.9,0,p)}
+  add(new THREE.CapsuleGeometry(0.13,1.0,4,8),hm,0,-0.55,0,tail);tail.rotation.x=0.9;
+  return {g,rig,legL,legR,armL,armR,tail};
+}
+
+const CN={'黒':'#222226','白':'#f4f4f4','赤':'#d7322f','青':'#2557d6','紺':'#1f2f63','水色':'#6cc4ee','黄':'#f2cf1d','緑':'#2a9a4c','橙':'#ef8a1b','オレンジ':'#ef8a1b','桃':'#f48fb8','ピンク':'#f48fb8','紫':'#7a4bb0','茶':'#8a5a3a','明るい茶':'#b98a5e','栗毛':'#9a6038','鹿毛':'#6b3f24','金':'#d9b45a','銀':'#c8ccd4','芦毛':'#d5d8dd','灰':'#8a8f98','肌':'#f3d2b8'};
+const KEY={'髪':'hair','毛先':'tip','服':'jacket','柄':'stripe','下':'skirt','スカート':'skirt','靴':'boot','靴の縁':'trim','リボン':'ribbon','フード':'hood','手':'hand','右脚':'legR','左脚':'legL','脚':'legs','髪型':'cut'};
+const colv=v=>/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v)?v:CN[v];
+// ---- data ----
+const LOOKK=[['hair','髪'],['tip','毛先'],['jacket','服'],['stripe','柄'],['skirt','下'],['hand','手'],['legR','右脚'],['legL','左脚'],['boot','靴'],['trim','靴の縁'],['ribbon','リボン'],['hood','フード']];
+const OPT=new Set(['stripe','trim','ribbon','hood']);
+const DEFLOOK={hair:'#8a5a3a',tip:'#8a5a3a',jacket:'#2557d6',stripe:null,skirt:'#2557d6',hand:'#f3d2b8',legL:'#23243a',legR:'#23243a',boot:'#23243a',trim:null,ribbon:null,hood:null,cut:'ショート'};
+// おまかせの見た目。髪は髪らしい色を多めに、服ははっきりした色から選ぶ
+const pickR=a=>a[Math.floor(Math.random()*a.length)],chance=p=>Math.random()<p;
+function randLook(){const c=n=>CN[n];
+  const hair=c(chance(0.8)?pickR(['栗毛','鹿毛','芦毛','黒','明るい茶','茶','金','銀']):pickR(['桃','水色','紫','白']));
+  const jn=pickR(['赤','青','紺','水色','黄','緑','橙','桃','紫','白','黒']),jacket=c(jn);
+  const acc=pickR(['金','銀','白','赤','青','黄','黒','桃','水色'].filter(n=>n!==jn)),ac=c(acc);
+  const leg=c(pickR(['黒','紺','白','肌']));
+  return {hair,tip:chance(0.6)?hair:c(pickR(['白','金','銀','黒','赤','水色','桃','橙'])),jacket,stripe:chance(0.5)?ac:null,
+    skirt:chance(0.5)?jacket:c(pickR(['白','紺','黒',jn==='白'?'赤':'白'])),hand:chance(0.6)?c('肌'):c(pickR(['白','黒'])),legL:leg,legR:leg,
+    boot:c(pickR(['黒','茶','白','紺'])),trim:chance(0.4)?ac:null,ribbon:chance(0.6)?c(pickR(['赤','青','黄','緑','桃','白','紫','金'])):null,cut:pickR(['ショート','ポニー','ロング'])}}
+const hex6=c=>{if(!c)return c;c=String(c);return /^#[0-9a-f]{3}$/i.test(c)?'#'+c.slice(1).split('').map(x=>x+x).join(''):c.toLowerCase()};
+// 設定文から新しく登録するときの見た目。見た目を何も書いていない行はおまかせ、
+// 1つでも書いてある行は、書いていない部分を初期の色(DEFLOOK。画面の説明に色の一覧を出している)にする
+function lookFromLine(L){return Object.keys(L).length?{...DEFLOOK,tip:L.hair||DEFLOOK.hair,...L}:randLook()}
+function parseLine(line){
+  const tk=line.trim().split(/[\s　]+/).filter(Boolean),it={style:'ランダム',look:{}},nm=[];
+  for(const w of tk){const m=w.match(/^([^:：]+)[:：](.+)$/);
+    if(m&&m[1]==='値'){it.val=m[2].replace(/[０-９．－]/g,c=>c==='．'?'.':c==='－'?'-':String.fromCharCode(c.charCodeAt(0)-0xFEE0))}
+    else if(m&&KEY[m[1]]){const k=KEY[m[1]];if(m[2]==='なし'){if(OPT.has(k))it.look[k]=null}else if(k==='cut'){if(['ショート','ポニー','ロング'].includes(m[2]))it.look.cut=m[2]}else{const c=colv(m[2]);if(c){if(k==='legs')it.look.legL=it.look.legR=hex6(c);else it.look[k]=hex6(c)}}}
+    else if(/^(大逃げ|逃げ|先行|差し|追込|追い込み)$/.test(w))it.style=w.replace('追い込み','追込');
+    else if(!m)nm.push(w)}
+  it.name=nm.join(' ').slice(0,14);return it}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SAMPLES=['スパークダーター 逃げ 髪:明るい茶 毛先:#e8742a 服:黄 柄:#e8532a 下:黄 右脚:黒 左脚:肌 手:黒 靴:黒 靴の縁:金 リボン:黄 髪型:ショート',
+ 'ミナモスプリント 先行 髪:鹿毛 服:水色 下:白 髪型:ポニー','ハヤテノツバサ 差し 髪:芦毛 服:紺 柄:銀 下:紺 髪型:ロング','コガラシジェット 追込 髪:黒 服:赤 下:黒 髪型:ショート',
+ 'ホシフルヨル 差し 髪:紫 服:紺 柄:金 下:紺 リボン:金 髪型:ロング','ツムジマル 先行 髪:栗毛 服:緑 下:白 髪型:ポニー','ハルノキザシ 逃げ 髪:明るい茶 服:桃 下:白 リボン:白 髪型:ショート','シロガネリボン 追込 髪:銀 服:白 柄:青 下:青 リボン:青 髪型:ロング'];
+const SKEY='race3d_v3';
+function freshDB(){const roster=SAMPLES.map(l=>{const p=parseLine(l);return {id:uid(),name:p.name,style:p.style,look:{...DEFLOOK,tip:p.look.hair||DEFLOOK.hair,...p.look}}});
+  return {roster,entry:{ids:roster.map(r=>r.id),dist:2000,diceOn:false,diceScale:0.25,dice:{}}}}
+let DB;try{DB=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+if(!DB||!Array.isArray(DB.roster)||!DB.entry)DB=freshDB();
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(DB))}catch(e){}}
+const byId=id=>DB.roster.find(r=>r.id===id);
+const entrants=()=>DB.entry.ids.map(byId).filter(Boolean);
+const lookFull=u=>({...DEFLOOK,...u.look});
+
+// ---- race ----
+let runners=[],RACE=2000/M,t=0,state='ready',spd=1,camMode='free',focus=null,finished=[],gate=null,resT=0,DMrun=false,needSetup=true,tab='race';
+// 順位表をたたむ(上位3人と追いかけている子だけ表示)。スマホなど幅の狭い画面では最初からたたむ
+let rankFold=innerWidth<600;
+const CAMS=[['free','俯瞰'],['follow','追走'],['side','真横'],['front','正面']];
+function buildGate(s,n,gs){
+  if(gate)scene.remove(gate);gate=new THREE.Group();const gm=std(0x2e6fbf),span=n*gs+0.4,dc=0.9+(n-1)*gs/2;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(span,0.6,2.4),gm);top.position.y=4.4;top.castShadow=true;gate.add(top);
+  for(let i=0;i<=n;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(0.16,4.4,2.4),gm);p.position.set(-((0.9-gs/2+i*gs)-dc),2.2,0);gate.add(p)}
+  pos(s,dc,tmp);pos(s+0.6,dc,tmp2);gate.position.copy(tmp);gate.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);scene.add(gate);
+}
+// 障害コース。残り300m・700m…と400mごとに、生け垣と柵を交互に置く(ハロン棒の中間)。スタート地点とゴール直後は空けておく
+let hurdles=null,hurS=[];
+const HMAT={hedge:std(0x1f5a2a),brush:std(0x4f8f3c),base:std(0x7a5534)};
+function buildHurdles(s0){
+  if(hurdles){scene.remove(hurdles);hurdles.traverse(o=>{if(o.geometry)o.geometry.dispose()})}hurdles=null;hurS=[];
+  if(DB.entry.surface!=='障害')return;hurdles=new THREE.Group();
+  const box=(g,w,h,t,y,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,t),m);b.position.y=y;b.castShadow=b.receiveShadow=true;g.add(b);return b};
+  for(let m=300,k=0;m<=LAPM-150;m+=400,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
+    const g=new THREE.Group(),w=W+1.2;
+    if(k%2===0){box(g,w,0.35,1.3,0.175,HMAT.base);box(g,w,0.75,0.9,0.7,HMAT.hedge);box(g,w,0.2,0.7,1.15,HMAT.brush)}
+    else{for(const y of [0.35,0.75,1.15])box(g,w,0.16,0.16,y,white);for(let i=0;i<=8;i++)box(g,0.2,1.25,0.2,0.625,HMAT.base).position.x=(i/8-0.5)*w}
+    pos(s,W/2,tmp);pos(s+0.6,W/2,tmp2);g.position.copy(tmp);g.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);hurdles.add(g);hurS.push(s)}
+  scene.add(hurdles)}
+// 1周の中で、b から見た a の位置(前が+、後ろが−)
+function lapGap(a,b){return ((a-b+P/2)%P+P)%P-P/2}
+// 障害の前後にいる間の跳んでいる度合い(0〜1)。見た目だけに使い、速度や着順には使わない。q は空中のどのあたりか(-1踏み切り〜1着地)
+function jumpAt(s,v){const J=Math.max(2.2,Math.min(4.5,0.3*v));for(const h of hurS){const q=lapGap(s,h)/J;if(q>-1&&q<1)return {j:1-q*q,q}}return null}
+function marker(i){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=gc(i)[0];x.beginPath();x.arc(64,64,54,0,7);x.fill();
+  x.fillStyle=gc(i)[1];x.font=`800 ${i<9?72:56}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,64,68);
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthWrite:false}));s.renderOrder=10;s.position.y=4.2;return s}
+function setup(){
+  clearTimeout(resT);resT=0;needSetup=false;
+  for(const r of runners)scene.remove(r.g);runners=[];if(gate)scene.remove(gate);gate=null;
+  const list=entrants().slice(0,18);NRUN=list.length;$('res').hidden=true;
+  $('empty').hidden=list.length>=2;$('bar').hidden=$('rankw').hidden=list.length<2;
+  t=0;finished=[];state='ready';focus=null;$('go').textContent='スタート';
+  if(list.length<2){$('sub').textContent='出走メンバーがいません';buildHurdles(FIN);ui();return}
+  const dist=+DB.entry.dist;RACE=dist/M;const s0=FIN-RACE,gs=NRUN<=10?1.7:1.3;DMrun=!!DB.entry.diceOn;
+  list.forEach((u,i)=>{const m=makeRunner(lookFull(u));
+    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:board2((i+1)+' '+u.name,gc(i)[0],gc(i)[1],512,112,52),depthWrite:false}));lab.position.y=4.6;lab.scale.set(3.4,0.74,1);m.g.add(lab);
+    const mk=marker(i);m.g.add(mk);m.g.scale.setScalar(1.25);scene.add(m.g);const d=0.9+i*gs;
+    const st=u.style==='ランダム'||!STYK.includes(u.style)?STYK[Math.floor(Math.random()*STYK.length)]:u.style;
+    runners.push({...m,lab,mk,no:i+1,id:u.id,name:u.name,style:st,s0,dist:0,v:0,d,dT:d,ab:1-PR.form+Math.random()*2*PR.form,noise:0,kick:Math.random()*PR.kick,fade:Math.random()<PR.fadeP?Math.random()*PR.fade:0,phase:Math.random()*6,done:false,time:0})});
+  if(DMrun){const T1=RACE/PR.base*1.03+0.6;for(const o of diceCalc(list.map(u=>DB.entry.dice[u.id]),DB.entry.diceScale,list.length)){const r=runners[o.i];r.T=T1+o.cum*BAMI/PR.base;r.rank=o.rank;r.mt=o.m===null?'':mtxt(o.m);r.val=o.v;r.fade=0;r.kick=PR.kick*0.5}}
+  buildGate(s0,list.length,gs);buildHurdles(s0);
+  for(const r of runners)pose(r,0);
+  updBoards();
+  $('sub').textContent=(CNAME==='標準'?'':CNAME+' ')+(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
+  ui();
+}
+function step(dt){
+  if(state!=='run')return;t+=dt;
+  for(const r of runners){const p=r.dist/RACE;let tg,snap=false;
+    if(r.done)tg=PR.base*0.3;else if(r.T){const st=sty(r.style),mAt=q=>(q<PR.sw?st[0]:st[1])+(q>PR.kickAt?r.kick*Math.min(1,(q-PR.kickAt)/0.1):0);
+      const left=RACE-r.dist,tl=Math.max(0.03,r.T-t);let av=0;for(let j=0;j<8;j++)av+=mAt(p+(1-p)*(j+0.5)/8);av/=8;
+      r.noise=Math.max(-PR.noise,Math.min(PR.noise,r.noise+(Math.random()-0.5)*dt*4*PR.noise));
+      tg=(left/tl)/av*(mAt(p)+r.noise*(1-p));if(p>0.96){tg=(left+0.5)/tl;snap=true}}
+    else{const st=sty(r.style);let m=p<PR.sw?st[0]:st[1];if(p>PR.kickAt)m+=r.kick*Math.min(1,(p-PR.kickAt)/0.1);if(p>PR.fadeAt)m-=r.fade;
+      r.noise=Math.max(-PR.noise,Math.min(PR.noise,r.noise+(Math.random()-0.5)*dt*4*PR.noise));tg=PR.base*r.ab*(m+r.noise)}
+    if(t<1.2&&!snap)tg*=Math.max(0.15,t/1.2);
+    if(snap)r.v=tg;else r.v+=(tg-r.v)*Math.min(1,dt*(r.done?0.8:1.6));r.dist+=r.v*dt;
+    if(!r.done&&r.dist>=RACE){r.done=true;r.time=t-(r.dist-RACE)/Math.max(r.v,0.1);finished.push(r)}}
+  const ord=[...runners].sort((a,b)=>b.dist-a.dist),placed=[];
+  for(const r of ord){let c=0.9;for(let k=0;k<20;k++){if(placed.some(o=>Math.abs(o.dist-r.dist)<3.4&&Math.abs(o.dT-c)<1.6))c+=1.7;else break}r.dT=Math.min(c,W-0.9);placed.push(r)}
+  for(const r of runners){const mx=1.4*dt;r.d+=Math.max(-mx,Math.min(mx,r.dT-r.d))}
+  if(gate&&t>0.9)gate.visible=false;
+  if(finished.length===runners.length&&!resT)resT=setTimeout(results,900);
+}
+function animRig(r,ph,k){const a=Math.sin(ph)*k;r.rig.rotation.x=0.18*k;r.legL.rotation.x=a*0.95;r.legR.rotation.x=-a*0.95;r.armL.rotation.x=-a*0.8;r.armR.rotation.x=a*0.8;r.tail.rotation.z=Math.sin(ph*0.5)*0.35*k}
+function pose(r,dt){
+  const s=r.s0+r.dist;pos(s,r.d,tmp);pos(s+0.6,r.d,tmp2);
+  r.g.rotation.y=Math.atan2(tmp2.x-tmp.x,tmp2.z-tmp.z);
+  const k=Math.min(1,r.v/6);r.phase+=r.v*dt*0.6;animRig(r,r.phase,k);
+  const jp=hurS.length?jumpAt(s,r.v):null;let y=Math.abs(Math.sin(r.phase))*0.18*k;
+  if(jp){const b=Math.min(1,jp.j*2.5),mix=(o,x)=>{o.rotation.x+=(x-o.rotation.x)*b};y=y*(1-b)+2.1*jp.j;
+    mix(r.legL,-1.15);mix(r.legR,1.05);mix(r.armL,0.9);mix(r.armR,-1.1);mix(r.rig,0.2+0.18*jp.q)}
+  r.gy=tmp.y;r.sl=slope(s);r.g.position.set(tmp.x,tmp.y+y,tmp.z);
+  const cd=camera.position.distanceTo(r.g.position),near=cd<45;r.lab.visible=near;r.mk.visible=!near;if(!near){const sc=cd*0.03;r.mk.scale.set(sc,sc,1)}
+}
+// 名前札の重なり防止: カメラに近い子から順に札を置き、先に置いた札と画面上で重なるときは1段ずつ上へずらす(最大3段)
+const LBY=4.6,LBH=0.74,_lp=new THREE.Vector3(),_lq=new THREE.Vector3();
+function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,placed=[];
+  const vis=runners.filter(r=>r.lab.visible);for(const r of runners)if(!r.lab.visible){r.labK=0;r.lab.position.y=LBY}
+  for(const r of vis)r.cd=camera.position.distanceTo(r.g.position);vis.sort((a,b)=>a.cd-b.cd);
+  for(const r of vis){const sc=r.g.scale.y;_lp.copy(r.g.position);_lp.y+=LBY*sc;_lp.project(camera);_lq.copy(r.g.position);_lq.y+=(LBY+LBH)*sc;_lq.project(camera);
+    if(_lp.z>1){r.labK=0;continue}
+    const sx=(_lp.x+1)/2*w,sy=(1-_lp.y)/2*h,lh=Math.abs(_lq.y-_lp.y)/2*h,lw=lh*3.4/0.74;let k=0;
+    for(;k<3;k++){const cy=sy-k*lh*1.05;if(!placed.some(o=>Math.abs(o.x-sx)<(o.w+lw)/2&&Math.abs(o.y-cy)<(o.h+lh)/2))break}
+    placed.push({x:sx,y:sy-k*lh*1.05,w:lw,h:lh});r.labK=k}
+  for(const r of vis){const tg=LBY+r.labK*LBH*1.05;r.lab.position.y+=(tg-r.lab.position.y)*Math.min(1,dt*8)}}
+const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dist-a.dist)];
+// 順位表と大画面に出す番号。「値で着順を決める」のときは、同着の子が全員ゴールしたら同じ番号にそろえる
+const rankNo=(r,i)=>DMrun&&r.done&&runners.every(q=>q.rank!==r.rank||q.done)?r.rank:i+1;
+function ui(){
+  const o=standings();
+  $('rtg').textContent=rankFold?'順位 ▼ 全員を表示':'順位 ▲ 上位3人だけにする';
+  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
+  const lead=runners.filter(r=>!r.done).reduce((m,r)=>Math.max(m,r.dist),0);
+  $('rem').textContent=!runners.length?'—':state==='ready'?'発走前':finished.length?(finished.length===runners.length?'全員ゴール':'ゴール!'):'残り '+Math.max(0,Math.round((RACE-lead)*M))+'m';
+  $('tm').textContent=fmt(t*TF);
+  sctx.fillStyle='#0b1220';sctx.fillRect(0,0,768,256);sctx.font='800 40px system-ui,sans-serif';sctx.textBaseline='middle';
+  sctx.fillStyle='#ffd84a';sctx.textAlign='left';sctx.fillText($('rem').textContent,24,40);sctx.fillStyle='#fff';sctx.textAlign='right';sctx.fillText($('tm').textContent,744,40);sctx.textAlign='left';
+  o.slice(0,3).forEach((r,i)=>{const y=110+i*56;sctx.fillStyle=gc(r.no-1)[0];sctx.fillRect(24,y-20,44,40);sctx.fillStyle=gc(r.no-1)[1];sctx.font='800 28px system-ui';sctx.textAlign='center';sctx.fillText(r.no,46,y+1);sctx.textAlign='left';
+    sctx.fillStyle='#fff';sctx.font='700 38px system-ui,sans-serif';sctx.fillText(rankNo(r,i)+'  '+r.name,84,y+1)});
+  stex.needsUpdate=true;updBoards();
+}
+function results(){
+  state='done';$('go').textContent='もう一度';
+  if(DMrun){finished.sort((a,b)=>a.T-b.T||a.no-b.no);$('rh').innerHTML='<th>着</th><th>名前</th><th>値</th><th>着差</th>';
+    $('rt').innerHTML=finished.map(r=>`<tr><td>${r.rank}</td><td><i class="d" style="background:${gc(r.no-1)[0]}"></i> ${esc(r.name)}</td><td>${r.val??'—'}</td><td>${r.mt}</td></tr>`).join('')}
+  else{$('rh').innerHTML='<th>着</th><th>名前</th><th>脚質</th><th>タイム</th><th>差</th>';const w=finished[0].time;
+    $('rt').innerHTML=finished.map((r,i)=>`<tr><td>${i+1}</td><td><i class="d" style="background:${gc(r.no-1)[0]}"></i> ${esc(r.name)}</td><td>${r.style}</td><td>${fmt(r.time*TF)}</td><td>${i?'+'+((r.time-w)*TF).toFixed(1):''}</td></tr>`).join('')}
+  $('res').hidden=false;ui();
+}
+// 真横カメラの、内ラチからの距離。スタンドの前では、観客席に入らないようコース寄りにする(坂のあるコースでは、いつもコース寄り)
+function sideD(s){if(HT)return W+8;pos(s,W+17,tmp);return tmp.z>0&&tmp.x>-80&&tmp.x<100?W+8:W+17}
+function cam(dt){
+  if(camMode==='free'){controls.update();return}
+  const r=focus||standings()[0];if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
+  if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y+=6;pos(s+8,r.d,tmp2);tmp2.y+=2}
+  else if(camMode==='side'){pos(s+1,sideD(s+1),tmp);tmp.y+=5.5;pos(s,r.d,tmp2);tmp2.y+=2}
+  else{pos(s+15,Math.max(0.5,r.d-2),tmp);tmp.y+=3.5;pos(s,r.d,tmp2);tmp2.y+=2.4}
+  camera.position.lerp(tmp,k);look.lerp(tmp2,k);camera.lookAt(look);
+}
+$('go').onclick=()=>{
+  if(state==='done'){setup();state='run'}else if(state==='run')state='pause';else state='run';
+  $('go').textContent=state==='run'?'一時停止':state==='pause'?'再開':'スタート';$('res').hidden=true};
+$('reset').onclick=setup;
+$('cam').onclick=()=>{let i=CAMS.findIndex(c=>c[0]===camMode);camMode=CAMS[(i+1)%CAMS.length][0];
+  controls.enabled=camMode==='free';if(camMode==='free')controls.target.copy(look);$('cam').textContent='カメラ:'+CAMS.find(c=>c[0]===camMode)[1]};
+$('spd').onclick=()=>{spd=spd===1?2:spd===2?0.5:1;$('spd').textContent='×'+spd};
+$('rclose').onclick=()=>{$('res').hidden=true};
+$('again').onclick=()=>{setup();state='run';$('go').textContent='一時停止'};
+$('rtg').onclick=()=>{rankFold=!rankFold;ui()};
+// 「◀」「▶」で、追いかける子を今の順位の1つ前・1つ後ろに切り替える(誰も選んでいないときは先頭から)
+function stepFocus(d){const o=standings();if(!o.length)return;const n=o.length;let i=focus?o.indexOf(focus):0;if(i<0)i=0;focus=o[(i+d+n)%n];
+  if(camMode==='free'){camMode='follow';controls.enabled=false;$('cam').textContent='カメラ:追走'}ui()}
+$('camPrev').onclick=()=>stepFocus(-1);$('camNext').onclick=()=>stepFocus(1);
+$('rank').onclick=e=>{const li=e.target.closest('li');if(!li)return;const r=runners[+li.dataset.i];focus=focus===r?null:r;
+  if(focus&&camMode==='free'){camMode='follow';controls.enabled=false;$('cam').textContent='カメラ:追走'}ui()};
+
+// ---- tabs ----
+function show(tb){tab=tb;for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===tb);
+  $('v_race').hidden=tb!=='race';for(const v of['roster','entry','param','help'])$('v_'+v).hidden=tb!==v;
+  if(tb==='race'&&needSetup)setup();if(tb==='roster')renderRoster();if(tb==='entry')renderEntry();if(tb==='param')pform(PR);if(tb==='help')styBars()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
+
+// ---- roster ----
+const swatch=u=>{const l=lookFull(u);return `<div class="sw"><b style="background:${l.hair}"></b><i style="background:${l.jacket}"></i></div>`};
+function renderRoster(){$('rlist').hidden=false;$('ed').hidden=true;edit=null;fromEntry=false;
+  $('cards').innerHTML=DB.roster.map(u=>`<button class="card" data-id="${esc(u.id)}">${swatch(u)}<div><strong>${esc(u.name||'(名前なし)')}</strong><small>${esc(u.style)}・${esc(lookFull(u).cut)}${DB.entry.ids.includes(u.id)?'・出走中':''}</small></div></button>`).join('')}
+$('cards').onclick=e=>{const b=e.target.closest('.card');if(b)openEd(byId(b.dataset.id))};
+$('add').onclick=()=>openEd(null);
+function lineOf(u){const l=lookFull(u),p=[u.name.replace(/[:：]/g,'')];if(u.style&&u.style!=='ランダム')p.push(u.style);
+  for(const [k,lb] of LOOKK)if(l[k])p.push(lb+':'+hex6(l[k]));else if(OPT.has(k)&&k!=='hood')p.push(lb+':なし');p.push('髪型:'+(l.cut||'ショート'));return p.join(' ')}
+async function copyOut(txt,msgEl){$('exp').value=txt;$('exp').hidden=false;
+  try{await navigator.clipboard.writeText(txt);msgEl.textContent='コピーしました'}catch(e){msgEl.textContent='自動でコピーできませんでした。一覧画面の欄から選んでコピーしてください'}}
+$('expall').onclick=()=>copyOut(DB.roster.map(lineOf).join('\n'),$('xmsg'));
+$('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(!l.trim())continue;const p=parseLine(l);if(!p.name)continue;
+  DB.roster.push({id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)});n++}
+  if(!n){$('bmsg').textContent='名前の入った行が見つかりませんでした';return}save();needSetup=true;$('bulk').value='';renderRoster();$('bmsg').textContent=n+'人を登録しました'};
+let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
+function openEd(u){
+  edit=u?{id:u.id,name:u.name,style:u.style,look:lookFull(u)}:{id:null,name:'',style:'ランダム',look:{...DEFLOOK}};
+  $('rlist').hidden=true;$('ed').hidden=false;$('eh').textContent=u?'編集':'新しく登録';$('edel').hidden=!u;delArm=false;$('edel').textContent='削除';$('emsg').textContent='';$('e_txt').value='';$('ecmsg').textContent='';$('e_out').hidden=true;$('e_out').value='';img=null;$('imgw').hidden=true;$('img').value='';
+  fillEd();$('v_roster').scrollTop=0;pvInit();pvBuild()}
+function fillEd(){
+  $('e_name').value=edit.name;$('e_style').value=edit.style;$('e_cut').value=edit.look.cut||'ショート';
+  $('cols').innerHTML=LOOKK.map(([k,l])=>`<div class="cf"><span>${l}</span>${OPT.has(k)?`<label><input type="checkbox" id="o_${k}" ${edit.look[k]?'checked':''}>あり</label>`:''}<input type="color" id="c_${k}" value="${hex6(edit.look[k])||'#ffffff'}" aria-label="${l}の色"></div>`).join('');
+  chips()}
+function chips(){$('chips').innerHTML=LOOKK.map(([k,l])=>`<button data-k="${k}" aria-pressed="${pick===k}"><i class="d" style="background:${edit.look[k]||'transparent'}"></i>${l}</button>`).join('')}
+$('e_name').oninput=e=>{edit.name=e.target.value};
+$('e_style').onchange=e=>{edit.style=e.target.value};
+$('erand').onclick=()=>{edit.look=randLook();if($('erandst').checked)edit.style=pickR(STYK);fillEd();pvBuild();$('emsg').textContent='おまかせで決めました(まだ保存されていません)'};
+$('e_cut').onchange=e=>{edit.look.cut=e.target.value;pvBuild()};
+$('cols').addEventListener('input',e=>{const id=e.target.id,k=id.slice(2);
+  if(id.startsWith('c_')){edit.look[k]=e.target.value;if(OPT.has(k)){$('o_'+k).checked=true}}
+  else if(id.startsWith('o_')){edit.look[k]=e.target.checked?$('c_'+k).value:null}
+  chips();pvBuild()});
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.k;chips()}};
+$('img').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;drawImg();URL.revokeObjectURL(u)};im.src=u};
+function drawImg(){const c=$('imgc'),w=Math.min(900,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth);c.width=w;c.height=h;c.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,w,h);$('imgw').hidden=false}
+$('imgc').addEventListener('pointerdown',e=>{if(!img||!edit)return;const c=$('imgc'),rc=c.getBoundingClientRect(),x=Math.round((e.clientX-rc.left)*c.width/rc.width),y=Math.round((e.clientY-rc.top)*c.height/rc.height);
+  const d=c.getContext('2d').getImageData(Math.max(0,x-2),Math.max(0,y-2),5,5).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;r+=d[i];g+=d[i+1];b+=d[i+2];n++}if(!n)return;
+  const hx='#'+[r,g,b].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');edit.look[pick]=hx;$('c_'+pick).value=hx;if(OPT.has(pick))$('o_'+pick).checked=true;
+  const ks=LOOKK.map(x=>x[0]);pick=ks[(ks.indexOf(pick)+1)%ks.length];chips();pvBuild()});
+$('etxt').onclick=()=>{const p=parseLine($('e_txt').value);if(p.name)edit.name=p.name;if(p.style!=='ランダム')edit.style=p.style;Object.assign(edit.look,p.look);if(p.look.hair&&!p.look.tip)edit.look.tip=p.look.hair;fillEd();pvBuild();$('emsg').textContent='設定文を反映しました(まだ保存されていません)'};
+$('esave').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent='名前を入れてください';$('e_name').focus();return}
+  const u={id:edit.id||uid(),name,style:edit.style,look:{...edit.look}};const i=DB.roster.findIndex(r=>r.id===u.id);if(i>=0)DB.roster[i]=u;else DB.roster.push(u);
+  const isNew=!edit.id;save();needSetup=true;
+  if(fromEntry){fromEntry=false;if(isNew&&DB.entry.ids.length<18){DB.entry.ids.push(u.id);save()}show('entry');return}
+  renderRoster()};
+$('ecancel').onclick=$('eback').onclick=()=>{if(fromEntry){fromEntry=false;show('entry')}else renderRoster()};
+$('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent=$('ecmsg').textContent='名前を入れてください';return}
+  const txt=lineOf({name,style:edit.style,look:edit.look});
+  $('e_out').value=txt;$('e_out').hidden=false;
+  const ok=()=>{$('emsg').textContent='このキャラの設定文を出力して、コピーしました';$('ecmsg').textContent='このキャラの設定文を出力して、コピーしました。出力した内容は、下の欄で確認できます。'};
+  const ng=()=>{$('emsg').textContent='自動でコピーできませんでした';$('ecmsg').textContent='このキャラの設定文を出力しました。自動でコピーできなかったので、下の欄の設定文を選んで、コピーしてください。'};
+  try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}};
+$('edel').onclick=()=>{if(!delArm){delArm=true;$('edel').textContent='本当に削除する';return}
+  DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save();needSetup=true;renderRoster()};
+// preview
+let pvR=null,pvS,pvC,pvM=null,pvPh=0;
+function pvInit(){if(pvR)return;pvR=new THREE.WebGLRenderer({canvas:$('pv'),antialias:true,alpha:true});pvR.setPixelRatio(Math.min(devicePixelRatio,2));
+  pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xffffff,0x445544,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(3,6,5);pvS.add(dl);
+  pvC=new THREE.PerspectiveCamera(32,1,0.1,100);pvC.position.set(0,2.4,9.5);pvC.lookAt(0,1.95,0)}
+function pvBuild(){if(!pvS)return;if(pvM)pvS.remove(pvM.g);pvM=makeRunner(edit.look);pvS.add(pvM.g)}
+function pvDraw(dt){const c=$('pv'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;if(c.width!==Math.round(w*pvR.getPixelRatio()))pvR.setSize(w,h,false);pvC.aspect=w/h;pvC.updateProjectionMatrix();
+  if(pvM){pvPh+=dt*3;pvM.g.rotation.y+=dt*0.7;animRig(pvM,pvPh,0.35)}pvR.render(pvS,pvC)}
+
+// ---- entry ----
+function renderEntry(){
+  const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('wx').value=E.weather||'晴れ';$('surf').value=E.surface||'芝';$('course').value=COURSES[E.course]?E.course:'標準';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
+  const list=entrants();NRUN=list.length;$('eth').textContent='出走メンバー('+list.length+'/18)';
+  $('elist').innerHTML=list.length?list.map((u,i)=>`<li data-id="${esc(u.id)}"><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}<small style="opacity:.65"> ${esc(u.style)}</small></span><button data-a="up" aria-label="上へ">↑</button><button data-a="dn" aria-label="下へ">↓</button><button data-a="rm" aria-label="外す">✕</button></li>`).join(''):'<li style="opacity:.7">まだ誰もいません。下から追加してください。</li>';
+  const pool=DB.roster.filter(u=>!E.ids.includes(u.id));
+  $('pool').innerHTML=pool.length?pool.map(u=>`<button data-id="${esc(u.id)}"><i class="d" style="background:${lookFull(u).jacket}"></i>${esc(u.name)}</button>`).join(''):'<span style="opacity:.7;font-size:13px">登録済みの子は全員出走しています。さらに増やすには、下のボタンから新しく登録してください。</span>';
+  const nm=list.map(u=>u.name),sm=nm.length?(nm.slice(0,3).join('、')+(nm.length>3?` ほか${nm.length-3}人`:'')):'';
+  $('ecurA').textContent=nm.length?`今の${nm.length}人(${sm})はそのまま出走します。`:'今は出走メンバーがいません。';
+  $('ecurR').textContent=nm.length?`今の${nm.length}人(${sm})は出走表から外れます。登録データは消えません。`:'今は出走メンバーがいません。';
+  $('dvals').innerHTML=E.diceOn?(list.length?list.map((u,i)=>`<li><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}</span><input type="number" inputmode="numeric" min="1" step="1" data-dv="${esc(u.id)}" value="${esc(E.dice[u.id]??'')}" aria-label="${esc(u.name)}の値"><small class="ng" hidden>1以上の整数で入れてください(直すまで空欄と同じ扱いです)</small></li>`).join(''):'<li style="opacity:.7">まだ出走メンバーがいません。</li>'):'';
+  $('dsc').closest('.pr').hidden=$('dpw').hidden=$('dvw').hidden=!E.diceOn;for(const el of $('dvals').querySelectorAll('input'))dvChk(el);dprev()}
+// 使えない値が入っている欄に、直し方のお知らせを出す
+function dvChk(el){const ng=el.validity.badInput||(el.value!==''&&dval(el.value)===null);el.setAttribute('aria-invalid',ng);el.nextElementSibling.hidden=!ng}
+function dprev(){const E=DB.entry;if(!E.diceOn)return;const list=entrants();
+  $('dprev').innerHTML=diceCalc(list.map(u=>E.dice[u.id]),E.diceScale,list.length).map(o=>`<li value="${o.rank}">${esc(list[o.i].name)}(${o.v??'空欄'})${o.m===null?'':' '+mtxt(o.m)}</li>`).join('')}
+const chg=()=>{save();needSetup=true};
+$('elist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,a=DB.entry.ids,i=a.indexOf(id);
+  if(b.dataset.a==='rm')a.splice(i,1);else{const j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
+$('dvals').addEventListener('input',e=>{const id=e.target.dataset.dv;if(!id)return;DB.entry.dice[id]=e.target.value;dvChk(e.target);chg();dprev()});
+$('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}DB.entry.ids.push(b.dataset.id);chg();renderEntry()};
+$('shuf').onclick=()=>{const a=DB.entry.ids;for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}chg();renderEntry()};
+$('clr').onclick=()=>{DB.entry.ids=[];chg();renderEntry()};
+$('dist').onchange=e=>{DB.entry.dist=+e.target.value;chg()};
+$('sky').onchange=e=>{DB.entry.sky=e.target.value;save();applyScene()};
+$('wx').onchange=e=>{DB.entry.weather=e.target.value;chg();applyScene()};
+$('course').onchange=e=>{DB.entry.course=e.target.value;chg();applyScene()};
+$('surf').onchange=e=>{DB.entry.surface=e.target.value;chg();applyScene()};
+$('dmode').onchange=e=>{DB.entry.diceOn=e.target.checked;chg();renderEntry()};
+$('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.entry.diceScale=Math.min(5,v);chg();dprev()}};
+$('torace').onclick=()=>show('race');
+$('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.trim());if(!lines.length){$('ebmsg').textContent='参加者を1行に1人ずつ入れてください';return}
+  if(!lines.some(l=>parseLine(l).name)){$('ebmsg').textContent='名前の入った行が見つかりませんでした';return}
+  if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0,ng=[];
+  for(const l of lines){const p=parseLine(l);if(!p.name)continue;let u=DB.roster.find(r=>r.name===p.name);
+    if(!u){u={id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)};DB.roster.push(u);reg++}
+    if(!DB.entry.ids.includes(u.id)){if(DB.entry.ids.length>=18){full.push(p.name);continue}DB.entry.ids.push(u.id);add++}
+    if(p.val!=null&&p.val!==''){const n=dval(p.val);DB.entry.dice[u.id]=n===null?p.val:String(n);dv++;if(n===null)ng.push(`${p.name}(${p.val})`)}}
+  if(dv)DB.entry.diceOn=true;chg();renderEntry();$('ebulk').value='';
+  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')+(ng.length?`。値は1以上の整数で入れてください(直すまで空欄と同じ扱いです):${ng.join('、')}`:'')};
+$('newrun').onclick=()=>{if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}show('roster');fromEntry=true;openEd(null);$('eh').textContent='新しく登録して出走させる'};
+$('aicopy').onclick=()=>{navigator.clipboard.writeText($('aiprompt').textContent).then(()=>{$('aimsg').textContent='コピーしました'},()=>{$('aimsg').textContent='自動でコピーできませんでした。上の文を選んでコピーしてください'})};
+function styBars(){const mx=1.12,mn=0.88,w=v=>Math.max(4,Math.min(100,(v-mn)/(mx-mn)*100)).toFixed(0);
+  $('stybars').innerHTML=STYK.map(k=>{const [a,b]=sty(k);return `<strong>${k}</strong><div class="bar" title="${a}"><i style="width:${w(a)}%"></i></div><div class="bar" title="${b}"><i style="width:${w(b)}%"></i></div>`}).join('')}
+document.querySelector('#v_help .toc').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'})});
+
+// ---- params ----
+function pform(src){
+  $('pf').innerHTML=PSPEC.map(([h,items,note])=>'<h3>'+h+'</h3>'+(note?'<p class="n">'+note+'</p>':'')+items.map(([k,l,st,mn,mx,ds])=>`<div class="pr" id="r_${k}"><label for="p_${k}">${l}<small>初期値 ${DEF[k]} / 範囲 ${mn}〜${mx}</small>${ds?`<small>${ds}</small>`:''}</label><input id="p_${k}" type="number" inputmode="decimal" step="${st}" min="${mn}" max="${mx}" value="${src[k]}"></div>`).join('')).join('');
+  pmark()}
+function pmark(){for(const k in DEF){const e=$('p_'+k);if(e)$('r_'+k).classList.toggle('ch',+e.value!==DEF[k])}}
+$('pf').addEventListener('input',()=>{pmark();$('pmsg').textContent='まだ適用されていません'});
+$('pdef').onclick=()=>{pform(DEF);$('pmsg').textContent='初期値を入れました。「適用」で確定します'};
+$('papply').onclick=()=>{const fix=[];for(const [,items] of PSPEC)for(const [k,l,,mn,mx] of items){const v=parseFloat($('p_'+k).value);PR[k]=isFinite(v)?Math.min(mx,Math.max(mn,v)):DEF[k];
+    if(!isFinite(v))fix.push(`「${l}」は数字が無いので、初期値の${DEF[k]}にしました。`);else if(v>mx)fix.push(`「${l}」は上限の${mx}に直しました。`);else if(v<mn)fix.push(`「${l}」は下限の${mn}に直しました。`)}
+  try{localStorage.setItem('race3dp',JSON.stringify({...PR,v:2}))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+'適用しました。次のレースから使われます';$('pmsg').scrollIntoView({block:'nearest'})};
+
+// ---- boot ----
+// 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、コース全体が幅に収まる距離にする
+function homeCam(){controls.target.set(0,0,8);const a=camera.aspect;
+  if(a<1){const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(78/(t*a),110/t),el=THREE.MathUtils.degToRad(55);
+    controls.maxDistance=Math.max(480,d+40);camera.position.set(d*Math.cos(el),d*Math.sin(el),8)}
+  else{controls.maxDistance=480;camera.position.set(0,130,200)}
+  camera.lookAt(controls.target);controls.update()}
+let portrait=null;
+function rs(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const p=camera.aspect<1;if(p!==portrait){portrait=p;if(camMode==='free')homeCam()}}
+addEventListener('resize',rs);rs();
+applyScene();
+$('load').remove();
+const H=window.claude?.hot;
+function start(d){show(d&&['race','roster','entry','param','help'].includes(d.tab)?d.tab:'race');if(d&&d.edit&&d.tab==='roster'){openEd(byId(d.edit.id));Object.assign(edit,d.edit);fillEd();pvBuild()}}
+H?.snapshot?.(()=>({tab,edit}));
+if(H?.ready)H.ready(start);else start(H?.data??{});
+let last=performance.now(),acc=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(tab==='race'){const sd=dt*spd;step(sd);for(const r of runners)pose(r,state==='run'?sd:0);cam(dt);spotFx.update(dt);rainFx.update(dt);declutter(dt);acc+=dt;if(acc>0.2){acc=0;ui()}renderer.render(scene,camera)}
+  else if(tab==='roster'&&edit&&pvR)pvDraw(dt)}
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

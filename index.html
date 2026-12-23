@@ -54,7 +54,7 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #rank{list-style:none;margin:0;padding:0}
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
-#rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank b{width:1.4em;text-align:right;flex:none}
+#rank li span{overflow:hidden;text-overflow:ellipsis}#rank li.on{background:rgba(255,216,74,.28)}#rank small{display:block;font-size:10px;font-weight:700;color:var(--ac)}#rank b{width:1.4em;text-align:right;flex:none}
 #bar #camPrev,#bar #camNext{padding:0 12px;min-width:0}
 #bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;flex-wrap:wrap;justify-content:center}
 @media(max-width:520px){#bar{gap:4px;padding:6px}#bar button{padding:0 8px;font-size:13px;white-space:nowrap}#bar #camPrev,#bar #camNext{padding:0 9px}}
@@ -258,11 +258,11 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li><strong>スタート</strong>:発走。走っている間は一時停止・再開に変わります</li>
 <li><strong>リセット</strong>:ゲートに戻ります</li>
-<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
-<li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
+<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。追走は、最初は先頭を走っている子を自動的に追います(先頭が入れ替わると、追う子も替わります。真横・正面も同じです)。俯瞰では指で回転・拡大できます。ほかのカメラから俯瞰に切り替えると、いつもコース全体が見える位置に戻ります。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
+<li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします。カメラのすぐ近くの子の札は大きくなりすぎないようにし、追いかけている子の札はいちばん手前に出します</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
 <li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
-<li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。選んだ子の足元には光の輪が出ます(俯瞰では出ません)</li>
+<li><strong>◀ ▶</strong>:カメラが追いかける子を、今の順位で1つ前・1つ後ろの子に切り替えます。追いかけている子は、足元に光の輪が出て、順位表に色と「先頭を追走中」(自分で選んだ子なら「この子を追走中」)の文字が付きます(俯瞰では、誰も追いかけないので出ません)</li>
 </ul>
 <p>全員がゴールすると結果表が出ます。「もう一度」で同じメンバーで再レース。通常モードでは毎回結果が変わります。</p>
 
@@ -504,7 +504,7 @@ function applyScene(){const E=DB.entry,rain=E.weather==='雨',cn=COURSES[E.cours
 const spotFx=(()=>{const g=new THREE.Group(),mt=o=>new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,2.0,48),mt(.9)),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),mt(.22));
   ring.rotation.x=disc.rotation.x=-Math.PI/2;g.add(disc,ring);g.visible=false;scene.add(g);let ph=0;
-  return {update(dt){const r=focus;g.visible=!!r&&camMode!=='free';if(!g.visible)return;ph+=dt*3;
+  return {update(dt){const r=camTarget();g.visible=!!r;if(!g.visible)return;ph+=dt*3;
     g.position.set(r.g.position.x,(r.gy||0)+0.09,r.g.position.z);g.rotation.set(-Math.atan(r.sl||0),r.g.rotation.y,0,'YXZ');const k=1+0.08*Math.sin(ph);g.scale.set(k,1,k)}}})();
 // lake
 {const m=new THREE.Mesh(new THREE.CircleGeometry(14,48),new THREE.MeshStandardMaterial({color:0x4aa3d8,roughness:.25}));m.rotation.x=-Math.PI/2;m.scale.set(2.6,1,1);m.position.set(-5,0.04,4);scene.add(m)}
@@ -688,7 +688,7 @@ function setup(){
   if(list.length<2){$('sub').textContent='出走メンバーがいません';buildHurdles(FIN);ui();return}
   const dist=+DB.entry.dist;RACE=dist/M;const s0=FIN-RACE,gs=NRUN<=10?1.7:1.3;DMrun=!!DB.entry.diceOn;
   list.forEach((u,i)=>{const m=makeRunner(lookFull(u));
-    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:board2((i+1)+' '+u.name,gc(i)[0],gc(i)[1],512,112,52),depthWrite:false}));lab.position.y=4.6;lab.scale.set(3.4,0.74,1);m.g.add(lab);
+    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:board2((i+1)+' '+u.name,gc(i)[0],gc(i)[1],512,112,52),depthWrite:false}));lab.position.y=4.6;lab.scale.set(LBW,LBH,1);m.g.add(lab);
     const mk=marker(i);m.g.add(mk);m.g.scale.setScalar(1.25);scene.add(m.g);const d=0.9+i*gs;
     const st=u.style==='ランダム'||!STYK.includes(u.style)?STYK[Math.floor(Math.random()*STYK.length)]:u.style;
     runners.push({...m,lab,mk,no:i+1,id:u.id,name:u.name,style:st,s0,dist:0,v:0,d,dT:d,ab:1-PR.form+Math.random()*2*PR.form,noise:0,kick:Math.random()*PR.kick,fade:Math.random()<PR.fadeP?Math.random()*PR.fade:0,phase:Math.random()*6,done:false,time:0})});
@@ -729,23 +729,29 @@ function pose(r,dt){
   const cd=camera.position.distanceTo(r.g.position),near=cd<45;r.lab.visible=near;r.mk.visible=!near;if(!near){const sc=cd*0.03;r.mk.scale.set(sc,sc,1)}
 }
 // 名前札の重なり防止: カメラに近い子から順に札を置き、先に置いた札と画面上で重なるときは1段ずつ上へずらす(最大3段)
-const LBY=4.6,LBH=0.74,_lp=new THREE.Vector3(),_lq=new THREE.Vector3();
-function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,placed=[];
+// 近くの名札が画面を覆わないよう、カメラから札までの奥行きが LBN より近い札は、LBN の奥行きで見たときの大きさまでに抑える。追いかけている子の札は、いちばん手前に描く
+const LBN=13,LBW=3.4,LBY=4.6,LBH=0.74,_lp=new THREE.Vector3(),_lq=new THREE.Vector3(),_ld=new THREE.Vector3();
+function declutter(dt){const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,placed=[],ct=camTarget();
   const vis=runners.filter(r=>r.lab.visible);for(const r of runners)if(!r.lab.visible){r.labK=0;r.lab.position.y=LBY}
-  for(const r of vis)r.cd=camera.position.distanceTo(r.g.position);vis.sort((a,b)=>a.cd-b.cd);
+  camera.getWorldDirection(_ld);
+  for(const r of vis){r.cd=camera.position.distanceTo(r.g.position);_lp.copy(r.g.position);_lp.y+=LBY*r.g.scale.y;
+    const k=r.labS=Math.min(1,Math.max(.02,_lp.sub(camera.position).dot(_ld)/LBN)),m=r.lab.material;r.lab.scale.set(LBW*k,LBH*k,1);r.lab.renderOrder=r===ct?1:0;m.depthTest=r!==ct}
+  vis.sort((a,b)=>(b===ct)-(a===ct)||a.cd-b.cd);
   for(const r of vis){const sc=r.g.scale.y;_lp.copy(r.g.position);_lp.y+=LBY*sc;_lp.project(camera);_lq.copy(r.g.position);_lq.y+=(LBY+LBH)*sc;_lq.project(camera);
     if(_lp.z>1){r.labK=0;continue}
-    const sx=(_lp.x+1)/2*w,sy=(1-_lp.y)/2*h,lh=Math.abs(_lq.y-_lp.y)/2*h,lw=lh*3.4/0.74;let k=0;
+    const sx=(_lp.x+1)/2*w,sy=(1-_lp.y)/2*h,lh=Math.abs(_lq.y-_lp.y)/2*h*r.labS,lw=lh*LBW/LBH;let k=0;
     for(;k<3;k++){const cy=sy-k*lh*1.05;if(!placed.some(o=>Math.abs(o.x-sx)<(o.w+lw)/2&&Math.abs(o.y-cy)<(o.h+lh)/2))break}
     placed.push({x:sx,y:sy-k*lh*1.05,w:lw,h:lh});r.labK=k}
-  for(const r of vis){const tg=LBY+r.labK*LBH*1.05;r.lab.position.y+=(tg-r.lab.position.y)*Math.min(1,dt*8)}}
+  for(const r of vis){const tg=LBY-LBH/2*(1-r.labS)+r.labK*LBH*r.labS*1.05;r.lab.position.y+=(tg-r.lab.position.y)*Math.min(1,dt*8)}}
+// カメラが今追いかけている子。誰も選んでいなければ、今の先頭の子。俯瞰では、追いかけないので無し
+const camTarget=()=>camMode==='free'?null:focus||standings()[0]||null;
 const standings=()=>[...finished,...runners.filter(r=>!r.done).sort((a,b)=>b.dist-a.dist)];
 // 順位表と大画面に出す番号。「値で着順を決める」のときは、同着の子が全員ゴールしたら同じ番号にそろえる
 const rankNo=(r,i)=>DMrun&&r.done&&runners.every(q=>q.rank!==r.rank||q.done)?r.rank:i+1;
 function ui(){
-  const o=standings();
+  const o=standings(),ct=camTarget();
   $('rtg').textContent=rankFold?'順位 ▼ 全員を表示':'順位 ▲ 上位3人だけにする';
-  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}</span></li>`).join('');
+  $('rank').innerHTML=o.map((r,i)=>rankFold&&i>=3&&focus!==r?'':`<li data-i="${r.no-1}" class="${focus===r||ct===r?'on':''}"><b>${rankNo(r,i)}</b><i class="d" style="background:${gc(r.no-1)[0]}"></i><span>${esc(r.name)}${ct===r?`<small>${focus?'この子':'先頭'}を追走中</small>`:''}</span></li>`).join('');
   const lead=runners.filter(r=>!r.done).reduce((m,r)=>Math.max(m,r.dist),0);
   $('rem').textContent=!runners.length?'—':state==='ready'?'発走前':finished.length?(finished.length===runners.length?'全員ゴール':'ゴール!'):'残り '+Math.max(0,Math.round((RACE-lead)*M))+'m';
   $('tm').textContent=fmt(t*TF);
@@ -767,7 +773,7 @@ function results(){
 function sideD(s){if(HT)return W+8;pos(s,W+17,tmp);return tmp.z>0&&tmp.x>-80&&tmp.x<100?W+8:W+17}
 function cam(dt){
   if(camMode==='free'){controls.update();return}
-  const r=focus||standings()[0];if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
+  const r=camTarget();if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
   if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y+=6;pos(s+8,r.d,tmp2);tmp2.y+=2}
   else if(camMode==='side'){pos(s+1,sideD(s+1),tmp);tmp.y+=5.5;pos(s,r.d,tmp2);tmp2.y+=2}
   else{pos(s+15,Math.max(0.5,r.d-2),tmp);tmp.y+=3.5;pos(s,r.d,tmp2);tmp2.y+=2.4}
@@ -777,8 +783,9 @@ $('go').onclick=()=>{
   if(state==='done'){setup();state='run'}else if(state==='run')state='pause';else state='run';
   $('go').textContent=state==='run'?'一時停止':state==='pause'?'再開':'スタート';$('res').hidden=true};
 $('reset').onclick=setup;
+// 俯瞰は動かないカメラなので、切り替えたらコース全体が見える位置に戻す(直前のカメラの位置のままだと、ウマ娘に置いていかれる)
 $('cam').onclick=()=>{let i=CAMS.findIndex(c=>c[0]===camMode);camMode=CAMS[(i+1)%CAMS.length][0];
-  controls.enabled=camMode==='free';if(camMode==='free')controls.target.copy(look);$('cam').textContent='カメラ:'+CAMS.find(c=>c[0]===camMode)[1]};
+  controls.enabled=camMode==='free';if(camMode==='free'){homeCam();look.copy(controls.target)}$('cam').textContent='カメラ:'+CAMS.find(c=>c[0]===camMode)[1];ui()};
 $('spd').onclick=()=>{spd=spd===1?2:spd===2?0.5:1;$('spd').textContent='×'+spd};
 $('rclose').onclick=()=>{$('res').hidden=true};
 $('again').onclick=()=>{setup();state='run';$('go').textContent='一時停止'};
