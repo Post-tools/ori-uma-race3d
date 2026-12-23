@@ -166,6 +166,7 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 <div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option><option value="4000">4000m</option></select></div>
 <div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option><option>夜</option></select></div>
 <div class="pr"><label for="wx">天気</label><select id="wx"><option>晴れ</option><option>雨</option></select></div>
+<div class="pr"><label for="course">コースの形<small>標準:左回り・平ら / 中山風:右回り・坂あり</small></label><select id="course"><option>標準</option><option>中山風</option></select></div>
 <div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option><option value="障害">障害(芝)</option></select></div>
 <h3 id="eth">出走メンバー</h3>
 <ol id="elist" style="list-style:none;margin:0;padding:0"></ol>
@@ -245,9 +246,10 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
 <li>並び順がそのまま馬番です。↑↓で入れ替え、✕で外します。「枠順をシャッフル」で抽選もできます</li>
 <li>9人以上は、実際の競馬と同じく1つの枠に2〜3人が入ります</li>
-<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200・4000m(1周2000m)。2000mより長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
+<li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200・4000m。1周は「標準」が2000m、「中山風」が1667mです。1周より長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
 <li><strong>景色</strong>:昼・夕焼け・夜</li>
 <li><strong>天気</strong>:晴れ・雨。どの景色とも組み合わせられます</li>
+<li><strong>コースの形</strong>:標準(左回り・1周2000m・平ら)と、中山風(右回り・1周1667m)から選べます。中山風はゴール前に上り坂があり、2500mのレースでは坂を2回上ります。坂は見やすいように実際より大きくしています。変わるのは見た目だけで、タイムや着順の決まり方は同じです</li>
 <li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
@@ -358,7 +360,23 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
 const $=id=>document.getElementById(id);
-const L=120,R=42,W=24,CP=Math.PI*R,P=2*L+2*CP,FIN=L*0.72,M=2000/P,TF=3.6;
+// コースの形。L:直線の長さ R:内ラチの半径 FIN:ゴールの位置 P:1周の長さ(どれもコース上の単位)。「出走表」の「コースの形」で変わる
+let L=120,R=42,CP=Math.PI*R,P=2*L+2*CP,FIN=L*0.72;
+const W=24,M=2000/P,TF=3.6;
+// lap:1周(m) R:内ラチの半径 st:ゴール前の直線(m) right:右回り hill:高さ[ゴールまでの残り(m),高さ(m)] up:高さを大げさに見せる倍率
+// 標準の値を変えると、今までのレースの見え方が変わるので注意
+const COURSES={'標準':{lap:2000,R:42,st:0,right:false,hill:null,up:1},
+ '中山風':{lap:1667,R:34,st:310,right:true,up:7,hill:[[0,2.4],[70,2.2],[180,0],[310,0.2],[520,0.3],[733,0.5],[900,1.3],[1143,3.6],[1290,5.0],[1400,5.3],[1500,4.3],[1600,2.7]]}};
+let CNAME='標準',DIR=1,LAPM=2000,HT=null;
+// 高さの表。hill の点の間をつないでから、ならして角をなくす
+function hillTable(C){if(!C.hill)return null;const n=600,h=C.hill,pt=[...h,[C.lap,h[0][1]]];let a=[];
+  for(let i=0;i<n;i++){const rem=(((FIN-i/n*P)*M)%C.lap+C.lap)%C.lap;let j=0;while(j<pt.length-2&&rem>pt[j+1][0])j++;const [r0,h0]=pt[j],[r1,h1]=pt[j+1];a.push(h0+(h1-h0)*(rem-r0)/(r1-r0))}
+  for(let k=0;k<3;k++)a=a.map((_,i)=>{let v=0;for(let q=-6;q<=6;q++)v+=a[(i+q+n)%n];return v/13});
+  const mn=Math.min(...a);return a.map(v=>(v-mn)*C.up/M)}
+// 位置 s の地面の高さ。平らなコースではいつも0
+function hgt(s){if(!HT)return 0;const n=HT.length,q=(((s%P)+P)%P)/P*n,i=Math.floor(q)%n,f=q-Math.floor(q);return HT[i]*(1-f)+HT[(i+1)%n]*f}
+const slope=s=>HT?(hgt(s+0.5)-hgt(s-0.5)):0;
+function setCourse(k){CNAME=COURSES[k]?k:'標準';const C=COURSES[CNAME];R=C.R;CP=Math.PI*R;LAPM=C.lap;P=C.lap/M;L=P/2-CP;FIN=C.st?C.st/M:L*0.72;DIR=C.right?-1:1;HT=hillTable(C)}
 const GATE=[['#f4f4f4','#111'],['#222222','#fff'],['#d7322f','#fff'],['#2557d6','#fff'],['#f2cf1d','#111'],['#2a9a4c','#fff'],['#ef8a1b','#fff'],['#f48fb8','#111']];
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),look=new THREE.Vector3(0,0,0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -391,7 +409,7 @@ function pos(s,d,o){
   else if(s<L+CP){const t=(s-L)/R;x=L/2+r*Math.sin(t);z=r*Math.cos(t)}
   else if(s<2*L+CP){x=L/2-(s-L-CP);z=-r}
   else{const t=(s-2*L-CP)/R;x=-L/2-r*Math.sin(t);z=-r*Math.cos(t)}
-  return o.set(x,0,z);
+  return o.set(x*DIR,hgt(s),z);
 }
 // ---- scene ----
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -431,22 +449,30 @@ const white=std(0xffffff);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),std(0x8cc86e));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
-// track
-let trackMesh=null;
-{const N=480,pa=[],ca=[],na=[],idx=[],c1=new THREE.Color(0x2f8f3e),c2=new THREE.Color(0x3aa64a);
+// track(コースの形を変えると buildCourse が作り直す)
+let trackMesh=null,bankMat=null;
+function buildTrack(){const N=480,pa=[],ca=[],na=[],idx=[];
  for(let i=0;i<=N;i++){const s=i/N*P;pos(s,-0.8,tmp);pos(s,W+0.8,tmp2);
-  pa.push(tmp.x,0.03,tmp.z,tmp2.x,0.03,tmp2.z);na.push(0,1,0,0,1,0);
-  const c=(Math.floor(i/8)%2)?c1:c2;ca.push(c.r,c.g,c.b,c.r,c.g,c.b);
-  if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  pa.push(tmp.x,tmp.y+0.03,tmp.z,tmp2.x,tmp2.y+0.03,tmp2.z);ca.push(1,1,1,1,1,1);
+  let nx=0,nz=0;const sl=slope(s);if(sl){pos(s-0.3,0,tmp);pos(s+0.3,0,tmp2);const l=Math.hypot(tmp2.x-tmp.x,tmp2.z-tmp.z);nx=-sl*(tmp2.x-tmp.x)/l;nz=-sl*(tmp2.z-tmp.z)/l}
+  const q=Math.hypot(nx,1,nz);na.push(nx/q,1/q,nz/q,nx/q,1/q,nz/q);
+  if(i<N){const a=i*2;if(DIR>0)idx.push(a,a+1,a+2,a+1,a+3,a+2);else idx.push(a,a+2,a+1,a+1,a+2,a+3)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pa,3));
  g.setAttribute('normal',new THREE.Float32BufferAttribute(na,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ca,3));g.setIndex(idx);
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}));m.receiveShadow=true;scene.add(m);trackMesh=m;}
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}));m.receiveShadow=true;courseG.add(m);trackMesh=m;
+ // 坂のあるコースでは、コースの両わきを土手にして地面とつなぐ
+ bankMat=null;if(!HT)return;bankMat=new THREE.MeshStandardMaterial({color:BANK,side:THREE.DoubleSide,roughness:.95});
+ for(const [d,o] of[[-0.8,-1.5],[W+0.8,1.5]]){const bp=[],bi=[];
+  for(let i=0;i<=N;i++){const s=i/N*P,h=hgt(s);pos(s,d,tmp);pos(s,d+o*h+Math.sign(o)*0.3,tmp2);bp.push(tmp.x,h+0.03,tmp.z,tmp2.x,-0.05,tmp2.z);if(i<N){const a=i*2;bi.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));bg.setIndex(bi);bg.computeVertexNormals();
+  const bm=new THREE.Mesh(bg,bankMat);bm.receiveShadow=true;courseG.add(bm)}}
+const BANK=0x4d7f3c;
 // コースの色。芝は緑の縞、ダートは茶色の縞。雨のときは濡れて暗く、少しつやが出る
 const SURF={'芝':[0x2f8f3e,0x3aa64a],'ダート':[0x9a6a42,0xa8784e]};
 function paintTrack(sf,wet){const [h1,h2]=SURF[sf]||SURF['芝'],c1=new THREE.Color(h1),c2=new THREE.Color(h2),ca=trackMesh.geometry.attributes.color,n=ca.count/2;
   if(wet){c1.multiplyScalar(0.72);c2.multiplyScalar(0.72)}
   for(let i=0;i<n;i++){const c=(Math.floor(i/8)%2)?c1:c2;ca.setXYZ(i*2,c.r,c.g,c.b);ca.setXYZ(i*2+1,c.r,c.g,c.b)}
-  ca.needsUpdate=true;trackMesh.material.roughness=wet?0.45:0.9}
+  ca.needsUpdate=true;trackMesh.material.roughness=wet?0.45:0.9;if(bankMat)bankMat.color.setHex(BANK).multiplyScalar(wet?0.8:1)}
 // 雨粒。カメラのまわりの箱の中で線を落とし、下まで来たら上に戻す
 const rainFx=(()=>{const n=1800,B=70,H=55,pa=new Float32Array(n*6);
   for(let i=0;i<n;i++){const x=(Math.random()*2-1)*B,y=Math.random()*H,z=(Math.random()*2-1)*B;pa.set([x,y,z,x+0.15,y+1.3,z],i*6)}
@@ -455,46 +481,51 @@ const rainFx=(()=>{const n=1800,B=70,H=55,pa=new Float32Array(n*6);
   return {m,update(dt){if(!m.visible)return;m.position.set(camera.position.x,Math.max(0,camera.position.y-30),camera.position.z);
     const a=g.attributes.position.array,dy=46*dt;for(let i=0;i<n;i++){const j=i*6;a[j+1]-=dy;a[j+4]-=dy;if(a[j+1]<0){a[j+1]+=H;a[j+4]+=H}}g.attributes.position.needsUpdate=true}}})();
 // 出走表の景色・天気・コースをまとめて反映する
-function applyScene(){const E=DB.entry,rain=E.weather==='雨';setSky(E.sky||'昼',rain);paintTrack(E.surface||'芝',rain);rainFx.m.visible=rain}
+function applyScene(){const E=DB.entry,rain=E.weather==='雨',cn=COURSES[E.course]?E.course:'標準';if(cn!==CNAME)buildCourse(cn);setSky(E.sky||'昼',rain);paintTrack(E.surface||'芝',rain);rainFx.m.visible=rain}
 // 追いかけている子の足元に出す光の輪
 const spotFx=(()=>{const g=new THREE.Group(),mt=o=>new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.5,2.0,48),mt(.9)),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),mt(.22));
   ring.rotation.x=disc.rotation.x=-Math.PI/2;g.add(disc,ring);g.visible=false;scene.add(g);let ph=0;
   return {update(dt){const r=focus;g.visible=!!r&&camMode!=='free';if(!g.visible)return;ph+=dt*3;
-    g.position.set(r.g.position.x,0.09,r.g.position.z);const k=1+0.08*Math.sin(ph);g.scale.set(k,1,k)}}})();
+    g.position.set(r.g.position.x,(r.gy||0)+0.09,r.g.position.z);g.rotation.set(-Math.atan(r.sl||0),r.g.rotation.y,0,'YXZ');const k=1+0.08*Math.sin(ph);g.scale.set(k,1,k)}}})();
 // lake
 {const m=new THREE.Mesh(new THREE.CircleGeometry(14,48),new THREE.MeshStandardMaterial({color:0x4aa3d8,roughness:.25}));m.rotation.x=-Math.PI/2;m.scale.set(2.6,1,1);m.position.set(-5,0.04,4);scene.add(m)}
 // rails
-function rail(d){const pts=[];for(let i=0;i<260;i++)pts.push(pos(i/260*P,d,new THREE.Vector3()).setY(1.1));
- const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),520,0.13,6,true),white);m.castShadow=true;scene.add(m);
+function rail(d){const pts=[];for(let i=0;i<260;i++){const v=pos(i/260*P,d,new THREE.Vector3());v.y+=1.1;pts.push(v)}
+ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),520,0.13,6,true),white);m.castShadow=true;courseG.add(m);
  const n=Math.ceil(P/4),im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.07,1.1,6),white,n),mx=new THREE.Matrix4();
- for(let i=0;i<n;i++){pos(i*4,d,tmp);im.setMatrixAt(i,mx.makeTranslation(tmp.x,0.55,tmp.z))}scene.add(im)}
-rail(-0.8);rail(W+0.8);
+ for(let i=0;i<n;i++){pos(i*4,d,tmp);im.setMatrixAt(i,mx.makeTranslation(tmp.x,tmp.y+0.55,tmp.z))}courseG.add(im)}
 // finish
-{pos(FIN,W/2,tmp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(0.7,W+1.6),white);fl.rotation.x=-Math.PI/2;fl.position.set(tmp.x,0.06,tmp.z);scene.add(fl);
- pos(FIN,W+2,tmp);const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,8,10),white);pole.position.set(tmp.x,4,tmp.z);pole.castShadow=true;scene.add(pole);
- const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,0.25,28),std(0xe0302a));disc.rotation.x=Math.PI/2;disc.position.set(tmp.x,8.4,tmp.z);scene.add(disc);}
-// grandstand + crowd
+function buildFinish(){pos(FIN,W/2,tmp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(0.7,W+1.6),white);fl.rotation.x=-Math.PI/2;fl.position.set(tmp.x,tmp.y+0.06,tmp.z);courseG.add(fl);
+ pos(FIN,W+2,tmp);const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,8,10),white);pole.position.set(tmp.x,tmp.y+4,tmp.z);pole.castShadow=true;courseG.add(pole);
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,0.25,28),std(0xe0302a));disc.rotation.x=Math.PI/2;disc.position.set(tmp.x,tmp.y+8.4,tmp.z);courseG.add(disc);}
+// grandstand + crowd(コースの形に合わせて standG・screenG・innerG の位置を動かす)
+const standG=new THREE.Group(),screenG=new THREE.Group();scene.add(standG,screenG);
 {const sm=std(0xd9dde3),z0=R+W+10;
- for(let k=0;k<6;k++){const h=(k+1)*1.6,b=new THREE.Mesh(new THREE.BoxGeometry(150,h,3),sm);b.position.set(10,h/2,z0+k*3);b.castShadow=b.receiveShadow=true;scene.add(b)}
- const roof=new THREE.Mesh(new THREE.BoxGeometry(154,0.7,22),std(0x1f3d7a));roof.position.set(10,15,z0+7);roof.castShadow=true;scene.add(roof);
- for(let x=-60;x<=80;x+=28){const p=new THREE.Mesh(new THREE.BoxGeometry(0.8,15,0.8),sm);p.position.set(x,7.5,z0+17);scene.add(p)}
+ for(let k=0;k<6;k++){const h=(k+1)*1.6,b=new THREE.Mesh(new THREE.BoxGeometry(150,h,3),sm);b.position.set(10,h/2,z0+k*3);b.castShadow=b.receiveShadow=true;standG.add(b)}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(154,0.7,22),std(0x1f3d7a));roof.position.set(10,15,z0+7);roof.castShadow=true;standG.add(roof);
+ for(let x=-60;x<=80;x+=28){const p=new THREE.Mesh(new THREE.BoxGeometry(0.8,15,0.8),sm);p.position.set(x,7.5,z0+17);standG.add(p)}
  const n=900,cr=new THREE.InstancedMesh(new THREE.SphereGeometry(0.42,6,5),new THREE.MeshStandardMaterial({roughness:.9}),n),mx=new THREE.Matrix4(),col=new THREE.Color();
  for(let i=0;i<n;i++){const k=Math.floor(Math.random()*6);mx.makeTranslation(-62+Math.random()*144,(k+1)*1.6+0.42,z0+k*3+(Math.random()-0.5)*2.2);cr.setMatrixAt(i,mx);cr.setColorAt(i,col.setHSL(Math.random(),0.55,0.35+Math.random()*0.4))}
- scene.add(cr);}
+ standG.add(cr);
+ // 坂のあるコースでスタンドを持ち上げたときの土台(平らなコースでは地面の下)
+ const b=new THREE.Mesh(new THREE.BoxGeometry(150,8,18),sm);b.position.set(10,-4,z0+7.5);standG.add(b);}
 // trees
+let placeInner=()=>{};
 {const tg=new THREE.ConeGeometry(3,9,7);tg.translate(0,4.5,0);const n=100,tr=new THREE.InstancedMesh(tg,std(0x2f6b3a),n),mx=new THREE.Matrix4();let c=0;
  const inner=[[-48,26],[50,27],[-50,-30],[-30,-33],[48,-32],[20,-28]];
- for(const [x,z] of inner){const s=0.7+Math.random()*0.5;tr.setMatrixAt(c++,mx.makeScale(s,s,s).setPosition(x,0,z))}
+ const inS=inner.map(()=>0.7+Math.random()*0.5);c=inner.length;
+ // 内側の木は、小回りのコースでは内寄りに置く
+ placeInner=()=>{const f=R/42;inner.forEach(([x,z],i)=>tr.setMatrixAt(i,mx.makeScale(inS[i],inS[i],inS[i]).setPosition(x*f*f*DIR,0,z*f*f)));tr.instanceMatrix.needsUpdate=true};placeInner();
  while(c<n){const x=(Math.random()-0.5)*600,z=(Math.random()-0.5)*460;
   const out=Math.abs(z)>R+W+32||Math.abs(x)>L/2+R+W+25,st=z>R+W&&Math.abs(x-10)<95;if(!out||st)continue;
   const s=0.7+Math.random()*0.9;tr.setMatrixAt(c++,mx.makeScale(s,s,s).setPosition(x,0,z))}
  tr.castShadow=true;scene.add(tr);}
 // big screen
 const scv=document.createElement('canvas');scv.width=768;scv.height=256;const sctx=scv.getContext('2d');const stex=new THREE.CanvasTexture(scv);stex.colorSpace=THREE.SRGBColorSpace;
-{const f=new THREE.Mesh(new THREE.BoxGeometry(44,17,1.4),std(0x1d2430));f.position.set(18,13,-74);f.castShadow=true;scene.add(f);
- for(const x of[0,36]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,9,1.2),std(0x1d2430));l.position.set(x,4.5,-74);scene.add(l)}
- const s=new THREE.Mesh(new THREE.PlaneGeometry(42,14),new THREE.MeshBasicMaterial({map:stex}));s.position.set(18,13,-73.25);scene.add(s);}
+{const f=new THREE.Mesh(new THREE.BoxGeometry(44,17,1.4),std(0x1d2430));f.position.set(18,13,-74);f.castShadow=true;screenG.add(f);
+ for(const x of[0,36]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,9,1.2),std(0x1d2430));l.position.set(x,4.5,-74);screenG.add(l)}
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(42,14),new THREE.MeshBasicMaterial({map:stex}));s.position.set(18,13,-73.25);screenG.add(s);}
 // distance boards
 function board2(txt,bg,fg,w=256,h=128,font=64){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
  x.fillStyle=bg;x.beginPath();x.roundRect(4,4,w-8,h-8,22);x.fill();x.fillStyle=fg;x.font=`800 ${font}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
@@ -502,13 +533,22 @@ function board2(txt,bg,fg,w=256,h=128,font=64){const c=document.createElement('c
  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx}
 const boardTex=m=>board2(String(m),m%400?'#ffffff':'#e0302a',m%400?'#e0302a':'#ffffff');
 const BOARDS=[];
-for(let m=200;m<2000;m+=200){pos(FIN-m/M,-2.4,tmp);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:boardTex(m)}));sp.position.set(tmp.x,2.6,tmp.z);sp.scale.set(3.2,1.6,1);scene.add(sp);BOARDS.push({sp,m0:m,v:m})}
+function buildBoards(){BOARDS.length=0;const mx=LAPM===2000?1800:3800;
+ for(let m=200;m<=mx;m+=200){pos(FIN-m/M,-2.4,tmp);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:boardTex(m)}));sp.position.set(tmp.x,tmp.y+2.6,tmp.z);sp.scale.set(3.2,1.6,1);courseG.add(sp);BOARDS.push({sp,m0:m,v:m})}}
 // 2000mを超えるレースでは、同じ場所の札が「400」「2400」のように複数の値を持つ。最後尾の子がまだ通っていない値のうち、いちばん大きいものを出す
+// 1周が2000mでないコースは周ごとに札の場所がずれるので、周ごとに別の札を立てておき、最後尾の子から1周先までの札だけを見せる
 function updBoards(){const dist=RACE*M,left=runners.filter(r=>!r.done),tail=left.length?Math.min(...left.map(r=>r.dist)):RACE,rem=(RACE-tail)*M;
+  if(LAPM!==2000){for(const b of BOARDS)b.sp.visible=b.m0<=dist+0.5&&(b.m0<=rem+0.5?b.m0>rem-LAPM+100:b.m0<LAPM&&rem<LAPM);return}
   for(const b of BOARDS){let v=b.m0;for(let m=b.m0;m<=dist+0.5;m+=2000)if(m<=rem+0.5)v=m;
     if(v!==b.v){b.v=v;b.sp.material.map.dispose();b.sp.material.map=boardTex(v);b.sp.material.needsUpdate=true}}}
-
-
+// コースの形ごとに変わる物(走路・土手・柵・ゴール・距離の札)をまとめて作り直す
+let courseG=null;
+function buildCourse(k){
+  if(courseG){scene.remove(courseG);courseG.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.isSprite){o.material.map.dispose();o.material.dispose()}})}
+  setCourse(k);courseG=new THREE.Group();scene.add(courseG);
+  buildTrack();rail(-0.8);rail(W+0.8);buildFinish();buildBoards();
+  pos(FIN,0,tmp);standG.position.set(DIR>0?0:-20,tmp.y,R-42);screenG.position.set(DIR>0?0:-36,0,0);placeInner()}
+buildCourse('標準');
 
 function makeRunner(a){
   const g=new THREE.Group(),rig=new THREE.Group();g.add(rig);
@@ -607,7 +647,7 @@ function buildHurdles(s0){
   if(hurdles){scene.remove(hurdles);hurdles.traverse(o=>{if(o.geometry)o.geometry.dispose()})}hurdles=null;hurS=[];
   if(DB.entry.surface!=='障害')return;hurdles=new THREE.Group();
   const box=(g,w,h,t,y,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,t),m);b.position.y=y;b.castShadow=b.receiveShadow=true;g.add(b);return b};
-  for(let m=300,k=0;m<=1700;m+=200,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
+  for(let m=300,k=0;m<=LAPM-150;m+=200,k++){const s=FIN-m/M;if(Math.abs(lapGap(s0,s))<15)continue;
     const g=new THREE.Group(),w=W+1.2;
     if(k%2===0){box(g,w,0.35,1.3,0.175,HMAT.base);box(g,w,0.75,0.9,0.7,HMAT.hedge);box(g,w,0.2,0.7,1.15,HMAT.brush)}
     else{for(const y of [0.35,0.75,1.15])box(g,w,0.16,0.16,y,white);for(let i=0;i<=8;i++)box(g,0.2,1.25,0.2,0.625,HMAT.base).position.x=(i/8-0.5)*w}
@@ -638,7 +678,7 @@ function setup(){
   buildGate(s0,list.length,gs);buildHurdles(s0);
   for(const r of runners)pose(r,0);
   updBoards();
-  $('sub').textContent=(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
+  $('sub').textContent=(CNAME==='標準'?'':CNAME+' ')+(DB.entry.surface||'芝')+' '+dist+'m・'+list.length+'人'+(DB.entry.weather==='雨'?'・雨':'')+(DMrun?'・値で着順':'');
   ui();
 }
 function step(dt){
@@ -667,7 +707,7 @@ function pose(r,dt){
   const jp=hurS.length?jumpAt(s,r.v):null;let y=Math.abs(Math.sin(r.phase))*0.18*k;
   if(jp){const b=Math.min(1,jp.j*2.5),mix=(o,x)=>{o.rotation.x+=(x-o.rotation.x)*b};y=y*(1-b)+2.1*jp.j;
     mix(r.legL,-1.15);mix(r.legR,1.05);mix(r.armL,0.9);mix(r.armR,-1.1);mix(r.rig,0.2+0.18*jp.q)}
-  r.g.position.set(tmp.x,y,tmp.z);
+  r.gy=tmp.y;r.sl=slope(s);r.g.position.set(tmp.x,tmp.y+y,tmp.z);
   const cd=camera.position.distanceTo(r.g.position),near=cd<45;r.lab.visible=near;r.mk.visible=!near;if(!near){const sc=cd*0.03;r.mk.scale.set(sc,sc,1)}
 }
 // 名前札の重なり防止: カメラに近い子から順に札を置き、先に置いた札と画面上で重なるときは1段ずつ上へずらす(最大3段)
@@ -706,9 +746,9 @@ function results(){
 function cam(dt){
   if(camMode==='free'){controls.update();return}
   const r=focus||standings()[0];if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
-  if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y=6;pos(s+8,r.d,tmp2);tmp2.y=2}
-  else if(camMode==='side'){pos(s+1,W+17,tmp);tmp.y=5.5;pos(s,r.d,tmp2);tmp2.y=2}
-  else{pos(s+15,Math.max(0.5,r.d-2),tmp);tmp.y=3.5;pos(s,r.d,tmp2);tmp2.y=2.4}
+  if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y+=6;pos(s+8,r.d,tmp2);tmp2.y+=2}
+  else if(camMode==='side'){pos(s+1,HT?W+9:W+17,tmp);tmp.y+=5.5;pos(s,r.d,tmp2);tmp2.y+=2}
+  else{pos(s+15,Math.max(0.5,r.d-2),tmp);tmp.y+=3.5;pos(s,r.d,tmp2);tmp2.y+=2.4}
   camera.position.lerp(tmp,k);look.lerp(tmp2,k);camera.lookAt(look);
 }
 $('go').onclick=()=>{
@@ -800,7 +840,7 @@ function pvDraw(dt){const c=$('pv'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)r
 
 // ---- entry ----
 function renderEntry(){
-  const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('wx').value=E.weather||'晴れ';$('surf').value=E.surface||'芝';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
+  const E=DB.entry;$('dist').value=E.dist;$('sky').value=E.sky||'昼';$('wx').value=E.weather||'晴れ';$('surf').value=E.surface||'芝';$('course').value=COURSES[E.course]?E.course:'標準';$('dmode').checked=!!E.diceOn;$('dsc').value=E.diceScale;
   const list=entrants();NRUN=list.length;$('eth').textContent='出走メンバー('+list.length+'/18)';
   $('elist').innerHTML=list.length?list.map((u,i)=>`<li data-id="${esc(u.id)}"><span class="gn" style="background:${gc(i)[0]};color:${gc(i)[1]}">${i+1}</span><span class="nm">${esc(u.name)}<small style="opacity:.65"> ${esc(u.style)}</small></span><button data-a="up" aria-label="上へ">↑</button><button data-a="dn" aria-label="下へ">↓</button><button data-a="rm" aria-label="外す">✕</button></li>`).join(''):'<li style="opacity:.7">まだ誰もいません。下から追加してください。</li>';
   const pool=DB.roster.filter(u=>!E.ids.includes(u.id));
@@ -822,6 +862,7 @@ $('clr').onclick=()=>{DB.entry.ids=[];chg();renderEntry()};
 $('dist').onchange=e=>{DB.entry.dist=+e.target.value;chg()};
 $('sky').onchange=e=>{DB.entry.sky=e.target.value;save();applyScene()};
 $('wx').onchange=e=>{DB.entry.weather=e.target.value;chg();applyScene()};
+$('course').onchange=e=>{DB.entry.course=e.target.value;chg();applyScene()};
 $('surf').onchange=e=>{DB.entry.surface=e.target.value;chg();applyScene()};
 $('dmode').onchange=e=>{DB.entry.diceOn=e.target.checked;chg();renderEntry()};
 $('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.entry.diceScale=Math.min(5,v);chg();dprev()}};
