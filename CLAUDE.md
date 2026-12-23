@@ -63,7 +63,7 @@ Three.js 0.160.0 を importmap で cdn.jsdelivr.net から読み込んでいる(
 | レース | 3D表示、スタート/リセット/カメラ切替/速度、順位表、結果表 | `setup` `step` `pose` `cam` `ui` `results` |
 | ウマ娘 | 登録一覧、編集(名前・脚質・髪型・色)、3Dプレビュー、スポイト、設定文の読み込み・書き出し・一括登録 | `renderRoster` `openEd` `fillEd` `pvBuild` `lineOf` `parseLine` |
 | 出走表 | 出走メンバー選択(2〜18人)、並べ替え、距離、景色、天気、コース、ダイス結果モード | `renderEntry` `dprev` `diceCalc` |
-| 調整 | レースのパラメータ編集、デフォルトに戻す | `pform` `pmark` |
+| 調整 | レースのパラメータ編集(範囲と説明は `PSPEC` に定義)、デフォルトに戻す | `pform` `pmark` |
 | 遊び方 | 利用者向けの遊び方ガイド(HTMLに直接記述)。脚質の棒グラフだけ今のパラメータから描く | `styBars` |
 
 タブ切替は `show(tab)`。レースタブ以外を開いている間は、3Dの描画とレースの計算を止めている(電池対策)。
