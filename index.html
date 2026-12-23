@@ -258,7 +258,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li><strong>スタート</strong>:発走。走っている間は一時停止・再開に変わります</li>
 <li><strong>リセット</strong>:ゲートに戻ります</li>
-<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
+<li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。俯瞰では指で回転・拡大できます。ほかのカメラから俯瞰に切り替えると、いつもコース全体が見える位置に戻ります。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
 <li><strong>左の順位表</strong>:名前を選択すると、その子をカメラが追いかけます。もう一度選択すると先頭に戻ります。いちばん上の「順位」を選択すると、全員表示と上位3人だけの表示を切り替えられます(スマホなど幅の狭い画面では、最初は上位3人だけ。追いかけている子は4位以下でも表示)</li>
@@ -777,8 +777,9 @@ $('go').onclick=()=>{
   if(state==='done'){setup();state='run'}else if(state==='run')state='pause';else state='run';
   $('go').textContent=state==='run'?'一時停止':state==='pause'?'再開':'スタート';$('res').hidden=true};
 $('reset').onclick=setup;
+// 俯瞰は動かないカメラなので、切り替えたらコース全体が見える位置に戻す(直前のカメラの位置のままだと、ウマ娘に置いていかれる)
 $('cam').onclick=()=>{let i=CAMS.findIndex(c=>c[0]===camMode);camMode=CAMS[(i+1)%CAMS.length][0];
-  controls.enabled=camMode==='free';if(camMode==='free')controls.target.copy(look);$('cam').textContent='カメラ:'+CAMS.find(c=>c[0]===camMode)[1]};
+  controls.enabled=camMode==='free';if(camMode==='free'){homeCam();look.copy(controls.target)}$('cam').textContent='カメラ:'+CAMS.find(c=>c[0]===camMode)[1]};
 $('spd').onclick=()=>{spd=spd===1?2:spd===2?0.5:1;$('spd').textContent='×'+spd};
 $('rclose').onclick=()=>{$('res').hidden=true};
 $('again').onclick=()=>{setup();state='run';$('go').textContent='一時停止'};

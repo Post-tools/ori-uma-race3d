@@ -121,6 +121,14 @@ async def main():
         print("中山風コース:", await page.inner_text("#sub"))
         await page.screenshot(path=SHOTS / "8b_nakayama_running.png")
 
+        # 追走 → 真横 → 正面 → 俯瞰 と切り替える(コース全体が見える位置に戻り、ウマ娘が映っていること)
+        for _ in range(3):
+            await page.click("#cam")
+            await page.wait_for_timeout(800)
+        await page.wait_for_timeout(2000)
+        print("切り替え後のカメラ:", await page.inner_text("#cam"))
+        await page.screenshot(path=SHOTS / "8c_overview_again.png")
+
         # 元に戻す(景色・ダイスモード)
         await page.click("#tabs button[data-t=entry]")
         await page.select_option("#course", "標準")
