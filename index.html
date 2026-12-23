@@ -743,11 +743,13 @@ function results(){
     $('rt').innerHTML=finished.map((r,i)=>`<tr><td>${i+1}</td><td><i class="d" style="background:${gc(r.no-1)[0]}"></i> ${esc(r.name)}</td><td>${r.style}</td><td>${fmt(r.time*TF)}</td><td>${i?'+'+((r.time-w)*TF).toFixed(1):''}</td></tr>`).join('')}
   $('res').hidden=false;ui();
 }
+// 真横カメラの、内ラチからの距離。スタンドの前では、観客席に入らないようコース寄りにする(坂のあるコースでは、いつもコース寄り)
+function sideD(s){if(HT)return W+8;pos(s,W+17,tmp);return tmp.z>0&&tmp.x>-80&&tmp.x<100?W+8:W+17}
 function cam(dt){
   if(camMode==='free'){controls.update();return}
   const r=focus||standings()[0];if(!r)return;const s=r.s0+r.dist,k=1-Math.exp(-dt*3.5);
   if(camMode==='follow'){pos(s-11,r.d+1.2,tmp);tmp.y+=6;pos(s+8,r.d,tmp2);tmp2.y+=2}
-  else if(camMode==='side'){pos(s+1,HT?W+9:W+17,tmp);tmp.y+=5.5;pos(s,r.d,tmp2);tmp2.y+=2}
+  else if(camMode==='side'){pos(s+1,sideD(s+1),tmp);tmp.y+=5.5;pos(s,r.d,tmp2);tmp2.y+=2}
   else{pos(s+15,Math.max(0.5,r.d-2),tmp);tmp.y+=3.5;pos(s,r.d,tmp2);tmp2.y+=2.4}
   camera.position.lerp(tmp,k);look.lerp(tmp2,k);camera.lookAt(look);
 }
