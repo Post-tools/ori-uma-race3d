@@ -25,9 +25,12 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #tabs{position:fixed;top:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:calc(var(--st) + 6px) 8px 6px;background:rgba(10,20,14,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #tabs button{background:transparent;min-height:42px;padding:0 2px;font-size:13px;border-radius:10px}
 #tabs button[aria-selected=true]{background:var(--ac);color:#1a1a1a}
+/* 長い名前のタブは、幅の狭い画面では決めた位置(wbr)で2行に折り返す */
+@media(max-width:519px){#tabs button{font-size:12px;line-height:1.25;padding:0;word-break:keep-all}}
+@media(max-width:359px){#tabs button{font-size:10.5px}}
 .g{background:rgba(10,22,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px}
 </style>
-<nav id="tabs" role="tablist"><button data-t="race" role="tab">レース</button><button data-t="roster" role="tab">ウマ娘</button><button data-t="entry" role="tab">出走表</button><button data-t="param" role="tab">調整</button><button data-t="help" role="tab">遊び方</button></nav>
+<nav id="tabs" role="tablist"><button data-t="race" role="tab">レース</button><button data-t="roster" role="tab">ウマ娘</button><button data-t="entry" role="tab">出走表・<wbr>コース</button><button data-t="param" role="tab">パラメータ<wbr>調整</button><button data-t="help" role="tab">遊び方</button></nav>
 <div id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#123"><div id="loadmsg" style="max-width:340px;padding:20px;text-align:center;line-height:1.7">3Dを読み込み中…</div></div>
 <script>
 /* 3Dの部品が読めない・3D表示が使えないときに、読み込み中のまま止まらないよう案内を出す */
@@ -48,9 +51,12 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 #top>div{padding:7px 12px}
 #ttl{font-size:15px;font-weight:800}#sub{font-size:12px;opacity:.8}
 #rem{font-weight:800;font-size:20px;color:var(--ac);text-align:right}#tm{font-size:12px;text-align:right;opacity:.85}
-#sub,#rem{white-space:nowrap}#top>div:first-child{min-width:0}#sub{overflow:hidden;text-overflow:ellipsis}#top>div:last-child{flex:none}
+#sub,#rem{white-space:nowrap}#top>div:first-child{min-width:0}#sub{overflow:hidden;text-overflow:ellipsis}#top>div:last-child{flex:none;align-self:flex-start}
+#toset{display:block;pointer-events:auto;min-height:30px;margin-top:5px;padding:2px 10px;font-size:12px;border-radius:8px;white-space:nowrap}
+/* 横向きのスマホなど高さの低い画面では、ボタンを文字の右に置き、順位表が下のボタンと重ならないようにする */
+@media(max-height:480px) and (orientation:landscape){#top>div:first-child{display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center}#toset{grid-area:1/2/3/3;margin:0}#v_race #rankw{top:calc(var(--st) + 128px)}}
 @media(max-width:420px){#top>div{padding:7px 10px}#sub{font-size:11px}#rem{font-size:17px}}
-#rankw{position:fixed;left:10px;top:calc(var(--st) + 128px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
+#rankw{position:fixed;left:10px;top:calc(var(--st) + 162px);padding:6px;width:min(46vw,210px);max-height:42vh;overflow:auto}
 #rank{list-style:none;margin:0;padding:0}
 #rtg{display:block;width:100%;min-height:30px;padding:2px 8px;font-size:12px;text-align:left;background:transparent;border-radius:8px;opacity:.85}
 #rank li{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
@@ -66,7 +72,7 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--ln)}th{font-size:12px;opacity:.7;font-weight:600}td:first-child{font-weight:800;color:var(--ac)}
 </style>
 <div id="v_race">
-<div id="top"><div class="g"><div id="ttl">3Dレース場</div><div id="sub"></div></div><div class="g"><div id="rem">発走前</div><div id="tm">0:00.0</div></div></div>
+<div id="top"><div class="g"><div id="ttl">3Dレース場</div><div id="sub"></div><button id="toset" type="button">コースを変える</button></div><div class="g"><div id="rem">発走前</div><div id="tm">0:00.0</div></div></div>
 <div id="rankw" class="g"><button id="rtg" type="button"></button><ol id="rank"></ol></div>
 <div id="empty" class="g" hidden><p style="margin:0 0 12px">出走表で2人以上を選ぶと、ここでレースができます。</p><button class="m" data-go="entry">出走表へ</button></div>
 <div id="bar" class="g"><button id="go" class="m">スタート</button><button id="reset">リセット</button><button id="camPrev" aria-label="前の順位の子を映す" title="前の順位の子を映す">◀</button><button id="cam">カメラ:俯瞰</button><button id="camNext" aria-label="後ろの順位の子を映す" title="後ろの順位の子を映す">▶</button><button id="spd">×1</button></div>
@@ -164,13 +170,15 @@ details.more{margin:-4px 0 8px;font-size:13px;opacity:.85}details.more summary{c
 #dprev{margin:0;padding-left:1.6em;font-size:14px}
 </style>
 <div id="v_entry" class="view" hidden><div class="wrap">
-<h2>出走表</h2><p class="n">登録ウマ娘から出走する子を選びます(2〜18人)。並び順がそのまま馬番になります。</p>
+<h2>出走表・コース</h2><p class="n">距離やコースなどのレースの設定と、出走する子を決める場所です。</p>
+<h3>レースの設定</h3>
 <div class="pr"><label for="dist">距離</label><select id="dist"><option value="1200">1200m</option><option value="1600">1600m</option><option value="2000">2000m</option><option value="2400">2400m</option><option value="2500">2500m</option><option value="3000">3000m</option><option value="3200">3200m</option><option value="4000">4000m</option></select></div>
 <div class="pr"><label for="sky">景色</label><select id="sky"><option>昼</option><option>夕焼け</option><option>夜</option></select></div>
 <div class="pr"><label for="wx">天気</label><select id="wx"><option>晴れ</option><option>雨</option><option>雪</option></select></div>
-<div class="pr"><label for="course">コースの形<small>標準:左回り・平ら / 中山風:右回り・坂あり</small></label><select id="course"><option>標準</option><option>中山風</option></select></div>
-<div class="pr"><label for="surf">コース</label><select id="surf"><option>芝</option><option>ダート</option><option value="障害">障害(芝)</option></select></div>
+<div class="pr"><label for="course">コース<small>標準:左回り・平ら / 中山風:右回り・坂あり</small></label><select id="course"><option>標準</option><option>中山風</option></select></div>
+<div class="pr"><label for="surf">馬場</label><select id="surf"><option>芝</option><option>ダート</option><option value="障害">障害(芝)</option></select></div>
 <h3 id="eth">出走メンバー</h3>
+<p class="n">登録ウマ娘から出走する子を選びます(2〜18人)。並び順がそのまま馬番になります。</p>
 <ol id="elist" style="list-style:none;margin:0;padding:0"></ol>
 <div class="row" style="margin-top:8px"><button id="shuf" class="s">枠順をシャッフル</button><button id="clr" class="s">全員外す</button></div>
 <h3>出走者を増やす</h3>
@@ -224,7 +232,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <div id="v_help" class="view" hidden><div class="wrap">
 <h2>遊び方ガイド</h2>
 <p class="n">自分のオリウマ娘を登録して、3Dのコースで走らせるツールです。データはこのブラウザの中だけに保存されます。</p>
-<nav class="toc" aria-label="ガイドの目次"><a href="#g1">まず走らせる</a><a href="#g2">登録</a><a href="#g3">出走表</a><a href="#g4">レース</a><a href="#g5">値で着順</a><a href="#g6">脚質</a><a href="#g7">設定文</a><a href="#g8">調整</a><a href="#g9">困ったとき</a></nav>
+<nav class="toc" aria-label="ガイドの目次"><a href="#g1">まず走らせる</a><a href="#g2">登録</a><a href="#g3">出走表・コース</a><a href="#g4">レース</a><a href="#g5">値で着順</a><a href="#g6">脚質</a><a href="#g7">設定文</a><a href="#g8">パラメータ調整</a><a href="#g9">困ったとき</a></nav>
 
 <div class="lead" id="g1"><strong>まずは走らせてみる</strong><ol><li>上の「レース」タブを開く</li><li>下の「スタート」を押す</li><li>「カメラ」を押して、追走・真横・正面に切り替えて楽しむ</li></ol>最初はサンプルのウマ娘が8人登録されています。</div>
 
@@ -242,7 +250,8 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <div class="tip">全身の立ち絵だと取りやすいです。画像はどこにも送信されません。</div>
 <p><strong>設定文でまとめて登録</strong>:一覧の下の欄に設定文(<a href="#g7" style="color:var(--ac)">書き方</a>)を貼って「設定文から登録する」。1行1人で、何人でも一度に登録できます。名前だけの行は、見た目がおまかせになります。</p>
 
-<h3 id="g3">出走表を組む</h3>
+<h3 id="g3">出走表・コースを決める</h3>
+<p>「出走表・コース」タブで、出走する子と、距離やコースなどの「レースの設定」を決めます。レース画面の左上の「コースを変える」からも開けます。</p>
 <ul>
 <li><strong>出走者を増やす</strong>:「出走者を増やす」で登録済みの子を選択すると出走メンバーに入ります(2〜18人)。まだ登録していない子は「+ 新しく登録して出走させる」を押し、名前や見た目を決めて保存すると、そのまま出走メンバーに加わります</li>
 <li><strong>参加者をまとめて登録</strong>:1行に1人ずつ名前(または設定文)を書いて「まとめて出走させる」を押すと、全員が一度に出走メンバーに入ります。登録していない子は自動で登録されます。今の出走メンバーは「そのまま残して、後ろに追加する」か「全員外して、この一覧の子だけにする」から選べます(外しても登録データは消えません)</li>
@@ -251,8 +260,8 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <li><strong>距離</strong>:1200・1600・2000・2400・2500・3000・3200・4000m。1周は「標準」が2000m、「中山風」が1667mです。1周より長いレースでは、コース脇の距離の札(ゴールまでの残り距離)が、全員が通り過ぎると次の周の数字に切り替わります</li>
 <li><strong>景色</strong>:昼・夕焼け・夜</li>
 <li><strong>天気</strong>:晴れ・雨・雪。どの景色とも組み合わせられます。雪を選ぶと、雪が揺れながら降り、地面や木、走路にうっすら積もった景色になります</li>
-<li><strong>コースの形</strong>:標準(左回り・1周2000m・平ら)と、中山風(右回り・1周1667m)から選べます。中山風はゴール前に上り坂があり、2500mのレースでは坂を2回上ります。坂は見やすいように実際より大きくしています。変わるのは見た目だけで、タイムや着順の決まり方は同じです</li>
-<li><strong>コース</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が400mごとに並び、全員が跳び越えながら走ります。天気とコースで変わるのは見た目だけで、タイムや着順には影響しません</li>
+<li><strong>コース</strong>:標準(左回り・1周2000m・平ら)と、中山風(右回り・1周1667m)から選べます。中山風はゴール前に上り坂があり、2500mのレースでは坂を2回上ります。坂は見やすいように実際より大きくしています。変わるのは見た目だけで、タイムや着順の決まり方は同じです</li>
+<li><strong>馬場</strong>:芝・ダート・障害(芝)。障害を選ぶと、コースに生け垣と柵が400mごとに並び、全員が跳び越えながら走ります。天気と馬場で変わるのは見た目だけで、タイムや着順には影響しません</li>
 </ul>
 <p>「この出走表でレースへ」でレース画面に移ります。</p>
 
@@ -260,6 +269,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <ul>
 <li><strong>スタート</strong>:発走。走っている間は一時停止・再開に変わります</li>
 <li><strong>リセット</strong>:ゲートに戻ります</li>
+<li><strong>コースを変える</strong>:画面の左上のボタンです。「出走表・コース」タブの「レースの設定」が開き、距離・景色・天気・コース・馬場を変えられます</li>
 <li><strong>カメラ</strong>:俯瞰 → 追走 → 真横 → 正面。追走は、最初は先頭を走っている子を自動的に追います(先頭が入れ替わると、追う子も替わります。真横・正面も同じです)。俯瞰では指で回転・拡大できます。ほかのカメラから俯瞰に切り替えると、いつもコース全体が見える位置に戻ります。スマホを縦に持つと、俯瞰ではコースが画面に縦長に収まる向きから映します(画面の向きを変えると、俯瞰の位置も合わせて戻ります)</li>
 <li><strong>名前札</strong>:近くで見ると馬番と名前の札が出ます。札が重なりそうなときは、上下にずらして読めるようにします。カメラのすぐ近くの子の札は大きくなりすぎないようにし、追いかけている子の札はいちばん手前に出します</li>
 <li><strong>×1</strong>:再生速度(×2・×0.5)</li>
@@ -270,7 +280,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 
 <h3 id="g5">値で着順を決める</h3>
 <p>企画のダイス判定で決まった結果を、3Dのレースで再現します。</p>
-<ol><li>出走表で「値で着順を決める」をオン</li><li>すぐ下の「それぞれの値」の欄に、企画のダイス判定などで出た合計値を入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
+<ol><li>「出走表・コース」タブで「値で着順を決める」をオン</li><li>すぐ下の「それぞれの値」の欄に、企画のダイス判定などで出た合計値を入れる</li><li>下の「予想される結果」で着順と着差を確かめて、レースへ</li></ol>
 <ul>
 <li>値が高い順に着順が決まり、値の差から着差が決まります(初期設定は4点差で1馬身)。ゴールの瞬間、前の子との間に着差のぶんだけ距離が開きます</li>
 <li>着差は最大20馬身までです。10馬身以上は「大差」と表示します</li>
@@ -283,7 +293,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <div class="tip">ダイスの振れ幅が大きい企画では「1点あたりの着差」を小さく(0.1など)すると、着差が開きすぎません。</div>
 
 <h3 id="g6">脚質の特徴</h3>
-<p>前半と後半の速さの倍率です(「調整」タブの今の設定)。棒が長いほど速く走ります。</p>
+<p>前半と後半の速さの倍率です(「パラメータ調整」タブの今の設定)。棒が長いほど速く走ります。</p>
 <div class="sty"><span class="hd"></span><span class="hd">前半</span><span class="hd">後半</span></div>
 <div class="sty" id="stybars"></div>
 <ul>
@@ -330,7 +340,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <div class="row"><button id="aicopy" class="s">依頼文をコピー</button><span id="aimsg" style="font-size:13px;color:var(--ac)"></span></div>
 
 <h3 id="g8">パラメータ調整</h3>
-<p>「調整」タブで、レースの性格を変えられます。黄色い枠は初期値から変えた項目です。「適用」で保存、「デフォルトに戻す」→「適用」で元通りになります。</p>
+<p>「パラメータ調整」タブは、脚質ごとの速さ、調子のばらつき、スパート、バテなど、レースの展開を決める数字を変える場所です。黄色い枠は初期値から変えた項目です。「適用」で保存、「デフォルトに戻す」→「適用」で元通りになります。</p>
 <ul>
 <li>逃げを粘らせたい → 「逃げ 後半」を上げる</li>
 <li>波乱を増やしたい → 「調子のばらつき」を上げる</li>
@@ -363,7 +373,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 </div></div>
 
 <div id="v_param" class="view" hidden><div class="wrap">
-<h2>パラメータ調整</h2><p class="n">黄色い枠は初期値から変えた項目です。「適用」で保存して、次のレースから使います。地点は、レースの距離を0〜1で表した割合です。</p>
+<h2>パラメータ調整</h2><p class="n">脚質ごとの速さ、調子のばらつき、スパート、バテなど、レースの展開を決める数字を変える場所です。変えなくても、そのまま遊べます。</p><p class="n">黄色い枠は初期値から変えた項目です。「適用」で保存して、次のレースから使います。地点は、レースの距離を0〜1で表した割合です。</p>
 <div id="pf"></div>
 <div class="row" style="margin-top:18px;justify-content:space-between"><button id="pdef">デフォルトに戻す</button><button id="papply" class="m">適用</button></div>
 <p class="n" id="pmsg" style="margin-top:8px"></p>
@@ -375,7 +385,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 {
 const $=id=>document.getElementById(id);
-// コースの形。L:直線の長さ R:内ラチの半径 FIN:ゴールの位置 P:1周の長さ(どれもコース上の単位)。「出走表」の「コースの形」で変わる
+// コースの形。L:直線の長さ R:内ラチの半径 FIN:ゴールの位置 P:1周の長さ(どれもコース上の単位)。「出走表・コース」タブの「コース」で変わる
 let L=120,R=42,CP=Math.PI*R,P=2*L+2*CP,FIN=L*0.72;
 const W=24,M=2000/P,TF=3.6;
 // lap:1周(m) R:内ラチの半径 st:ゴール前の直線(m) right:右回り hill:高さ[ゴールまでの残り(m),高さ(m)] up:高さを大げさに見せる倍率
@@ -466,7 +476,8 @@ function setSky(k,wx){const rain=wx==='雨',snow=wx==='雪',S=SKY[k]||SKY['昼']
 const std=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const white=std(0xffffff);
 const GROUND=0x8cc86e,TREE=0x2f6b3a,SNOW=0xf4f8fc; // 地面・木・積もった雪の色
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),std(GROUND));
+// 地面は1枚の大きな板にせず細かく分ける(大きな板だと、カメラの位置によって走路や木の上に地面が描かれ、コースの一部が消えて見えることがある)
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500,30,30),std(GROUND));
 ground.rotation.x=-Math.PI/2;ground.position.y=-0.1;ground.receiveShadow=true; // 走路(高さ0.03)と近すぎると、角度によって地面の色が走路の上に出る
 scene.add(ground);
 
@@ -925,6 +936,8 @@ $('surf').onchange=e=>{DB.entry.surface=e.target.value;chg();applyScene()};
 $('dmode').onchange=e=>{DB.entry.diceOn=e.target.checked;chg();renderEntry()};
 $('dsc').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){DB.entry.diceScale=Math.min(5,v);chg();dprev()}};
 $('torace').onclick=()=>show('race');
+// レース画面の「コースを変える」。タブで移ったときと同じ動きで、「レースの設定」が見える位置から開く
+$('toset').onclick=()=>{show('entry');$('v_entry').scrollTop=0};
 $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.trim());if(!lines.length){$('ebmsg').textContent='参加者を1行に1人ずつ入れてください';return}
   if(!lines.some(l=>parseLine(l).name)){$('ebmsg').textContent='名前の入った行が見つかりませんでした';return}
   if($('erRep').checked)DB.entry.ids=[];let reg=0,add=0,full=[],dv=0,ng=[];
@@ -958,7 +971,7 @@ function homeCam(){controls.target.set(0,0,8);const a=camera.aspect;
   if(a<1){const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),el=THREE.MathUtils.degToRad(55),c=Math.cos(el),n=Math.sin(el),h=innerHeight,pts=[];
     for(const k in COURSES){const C=COURSES[k],l=C.lap/M/2-Math.PI*C.R,r=C.R+W,y=C.hill?5.3*C.up/M:0;
       for(let i=0;i<32;i++){const q=i/16*Math.PI,x=Math.cos(q);for(const e of[0,y])pts.push([x*r+Math.sign(x)*l/2,e,Math.sin(q)*r])}}
-    const tr=$('top').getBoundingClientRect().top||62,br=$('bar').getBoundingClientRect().top||h-72,hi=1-2*(tr+122)/h,lo=1-2*(br-10)/h;
+    const tr=$('top').getBoundingClientRect().top||62,br=$('bar').getBoundingClientRect().top||h-72,hi=1-2*(tr+156)/h,lo=1-2*(br-10)/h;
     // 注視点を x、距離を d にしたとき、コースが画面で占める範囲(中央0・端1)
     const box=(x,d)=>{let u=-9,v=9,s=0;for(const p of pts){const X=p[0]-x-d*c,Y=p[1]-d*n,z=-X*c-Y*n,q=(Y*c-X*n)/(z*t);u=Math.max(u,q);v=Math.min(v,q);s=Math.max(s,Math.abs(p[2]-8)/(z*t*a))}return [u,v,s]};
     let d=180,x=0;for(;d<700;d+=5){let p=-90,q=90;for(let i=0;i<14;i++){x=(p+q)/2;const b=box(x,d);if(b[0]+b[1]<hi+lo)p=x;else q=x}const b=box(x,d);if(b[0]<=hi&&b[1]>=lo&&b[2]<=.97)break}
