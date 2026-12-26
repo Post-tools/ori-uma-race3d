@@ -44,6 +44,27 @@ async def main():
         await page.wait_for_timeout(3000)
         await page.screenshot(path=SHOTS / "1_race.png")
 
+        # タブの文字が枠からはみ出さないこと、左上の欄と順位表が重ならないこと
+        for width in (320, 360, 390, 600, 1280):
+            await page.set_viewport_size({"width": width, "height": 800})
+            await page.wait_for_timeout(300)
+            over = await page.evaluate("""() => [...document.querySelectorAll('#tabs button')].filter(b => {
+                const r = document.createRange(); r.selectNodeContents(b);
+                const t = r.getBoundingClientRect(), q = b.getBoundingClientRect();
+                return t.left < q.left - 0.5 || t.right > q.right + 0.5 || t.bottom > q.bottom + 0.5;
+            }).map(b => b.textContent)""")
+            gap = await page.evaluate("document.querySelector('#rankw').getBoundingClientRect().top - document.querySelector('#top').getBoundingClientRect().bottom")
+            print(f"幅{width}px: はみ出したタブ", over or "なし", "/ 左上の欄と順位表のすき間", round(gap), "px")
+            if over or gap < 0:
+                errors.append(f"幅{width}pxで表示が崩れています")
+        await page.set_viewport_size({"width": 390, "height": 800})
+
+        # 「コースを変える」で「レースの設定」が開くこと
+        await page.click("#toset")
+        print("コースを変える:", await page.inner_text("#tabs button[aria-selected=true]"), "/", await page.inner_text("#v_entry h3 >> nth=0"))
+        await page.screenshot(path=SHOTS / "1b_settings.png")
+        await page.click("#tabs button[data-t=race]")
+
         await page.click("#go")
         await page.wait_for_timeout(3000)
         await page.screenshot(path=SHOTS / "2_running.png")
