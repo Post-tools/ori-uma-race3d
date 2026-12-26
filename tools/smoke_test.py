@@ -129,6 +129,27 @@ async def main():
         print("切り替え後のカメラ:", await page.inner_text("#cam"))
         await page.screenshot(path=SHOTS / "8c_overview_again.png")
 
+        # 雪(走路の色が透けて見え、白い柵とウマ娘が見分けられること)
+        for i, (sky, course, surf) in enumerate([("昼", "標準", "芝"), ("夕焼け", "標準", "ダート"), ("夜", "中山風", "障害")]):
+            await page.click("#tabs button[data-t=entry]")
+            await page.select_option("#wx", "雪")
+            await page.select_option("#sky", sky)
+            await page.select_option("#course", course)
+            await page.select_option("#surf", surf)
+            await page.click("#torace")
+            await page.click("#go")
+            await page.click("#cam")
+            await page.wait_for_timeout(3000)
+            print("雪:", sky, "/", await page.inner_text("#sub"))
+            await page.screenshot(path=SHOTS / f"9_snow_{i + 1}.png")
+
+        # 雪から晴れに戻す(地面・木・土手・走路の色が元に戻ること)
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#wx", "晴れ")
+        await page.click("#torace")
+        await page.wait_for_timeout(800)
+        await page.screenshot(path=SHOTS / "9b_after_snow.png")
+
         # 元に戻す(景色・ダイスモード)
         await page.click("#tabs button[data-t=entry]")
         await page.select_option("#course", "標準")
