@@ -150,6 +150,22 @@ async def main():
         print("切り替え後のカメラ:", await page.inner_text("#cam"))
         await page.screenshot(path=SHOTS / "8c_overview_again.png")
 
+        # 京都風コース(右回り・3コーナーに坂。3000mは向正面の、坂の手前からスタートする)
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#dist", "3000")
+        await page.select_option("#course", "京都風")
+        await page.screenshot(path=SHOTS / "8d_kyoto_entry.png")
+        await page.click("#torace")
+        await page.wait_for_timeout(800)
+        await page.screenshot(path=SHOTS / "8e_kyoto.png")
+        await page.click("#go")
+        await page.click("#cam")
+        await page.wait_for_timeout(3000)
+        print("京都風コース:", await page.inner_text("#sub"))
+        await page.screenshot(path=SHOTS / "8f_kyoto_running.png")
+        for _ in range(3):
+            await page.click("#cam")
+
         # 雪(走路の色が透けて見え、白い柵とウマ娘が見分けられること)
         for i, (sky, course, surf) in enumerate([("昼", "標準", "芝"), ("夕焼け", "標準", "ダート"), ("夜", "中山風", "障害")]):
             await page.click("#tabs button[data-t=entry]")
