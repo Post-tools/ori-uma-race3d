@@ -166,6 +166,31 @@ async def main():
         for _ in range(3):
             await page.click("#cam")
 
+        # 新潟千直風コース(芝1000mの直線だけ。距離と馬場が固定され、ほかのコースに戻すと前の選択に戻ること)
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#surf", "ダート")
+        await page.select_option("#course", "新潟千直風")
+        fixed = await page.evaluate("[dist.value, surf.value, dist.disabled, surf.disabled]")
+        await page.click("#torace")
+        await page.wait_for_timeout(800)
+        await page.screenshot(path=SHOTS / "8g_niigata.png")
+        await page.click("#go")
+        await page.click("#cam")
+        await page.wait_for_timeout(3000)
+        print("新潟千直風コース:", await page.inner_text("#sub"))
+        await page.screenshot(path=SHOTS / "8h_niigata_running.png")
+        for _ in range(3):
+            await page.click("#cam")
+        await page.wait_for_function("!document.getElementById('res').hidden", timeout=90000)
+        await page.screenshot(path=SHOTS / "8i_niigata_result.png")
+        await page.click("#tabs button[data-t=entry]")
+        await page.select_option("#course", "京都風")
+        back = await page.evaluate("[dist.value, surf.value, dist.disabled, surf.disabled]")
+        print("距離と馬場の固定:", fixed, "→ 戻したあと:", back)
+        if fixed != ["1000", "芝", True, True] or back != ["3000", "ダート", False, False]:
+            errors.append("新潟千直風の距離・馬場の固定か、戻したあとの選択がおかしいです")
+        await page.select_option("#surf", "芝")
+
         # 雪(走路の色が透けて見え、白い柵とウマ娘が見分けられること)
         for i, (sky, course, surf) in enumerate([("昼", "標準", "芝"), ("夕焼け", "標準", "ダート"), ("夜", "中山風", "障害")]):
             await page.click("#tabs button[data-t=entry]")
