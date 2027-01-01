@@ -28,9 +28,13 @@ i.d{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0
 /* 長い名前のタブは、幅の狭い画面では決めた位置(wbr)で2行に折り返す */
 @media(max-width:519px){#tabs button{font-size:12px;line-height:1.25;padding:0;word-break:keep-all}}
 @media(max-width:359px){#tabs button{font-size:10.5px}}
+/* 保存に失敗したときのお知らせ。どのタブでも見えるよう、タブのすぐ下に重ねる */
+#savng{position:fixed;top:calc(var(--st) + 60px);left:10px;right:10px;z-index:30;max-width:720px;margin:0 auto;padding:12px 14px;display:flex;gap:10px;align-items:center;background:#5a2a1c;border:1px solid #e0a58c;border-radius:14px;font-size:13px;line-height:1.6;color:#fff}
+#savng[hidden]{display:none}#savng p{margin:0;flex:1}#savng button{flex:none}
 .g{background:rgba(10,22,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px}
 </style>
 <nav id="tabs" role="tablist"><button data-t="race" role="tab">レース</button><button data-t="roster" role="tab">ウマ娘</button><button data-t="entry" role="tab">出走表・<wbr>コース</button><button data-t="param" role="tab">パラメータ<wbr>調整</button><button data-t="help" role="tab">遊び方</button></nav>
+<div id="savng" role="alert" hidden><p><strong>変更をこのブラウザに保存できませんでした。</strong><br>今は使えますが、このページを閉じると変更が消えます。ウマ娘タブの「全員分をコピー」で設定文を控えておいてください。</p><button id="savngx" type="button">閉じる</button></div>
 <div id="load" style="position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#123"><div id="loadmsg" style="max-width:340px;padding:20px;text-align:center;line-height:1.7">3Dを読み込み中…</div></div>
 <script>
 /* 3Dの部品が読めない・3D表示が使えないときに、読み込み中のまま止まらないよう案内を出す */
@@ -364,6 +368,7 @@ dl.qa dt{font-weight:800;margin-top:12px}dl.qa dd{margin:4px 0 0;font-size:14px;
 <h3 id="g9">困ったとき</h3>
 <dl class="qa">
 <dt>登録した子が消えた/別の端末にいない</dt><dd>データは使っているブラウザごとに保存されます。別の端末やブラウザに移すときは、設定文で書き出して、移した先で登録してください。</dd>
+<dt>「保存できませんでした」と出る</dt><dd>端末の空き容量が少ないときや、ブラウザの設定でデータの保存が止められているときに出ます。ページを閉じると変更が消えるので、先にウマ娘タブの「全員分をコピー」で設定文を控えてください。空き容量を増やすか、別のブラウザで開いてから、控えた設定文で登録し直せます。</dd>
 <dt>コピーボタンでコピーできない</dt><dd>アプリによっては自動コピーが許可されていません。画面に出た設定文を指で選んでコピーしてください。</dd>
 <dt>3Dが表示されない/「3Dの部品を読み込めませんでした」と出る</dt><dd>3Dの部品をネットから読み込むので、通信できる状態か確かめて「再読み込み」を選択してください。学校や会社のネットでは読み込めないことがあります。何度やっても表示されないときは、別のブラウザ(ChromeやSafariなど)で開いてみてください。</dd>
 <dt>レースが重い</dt><dd>人数を減らすか、俯瞰以外のカメラにすると軽くなることがあります。</dd>
@@ -690,7 +695,12 @@ function freshDB(){const roster=SAMPLES.map(l=>{const p=parseLine(l);return {id:
   return {roster,entry:{ids:roster.map(r=>r.id),dist:2000,diceOn:false,diceScale:0.25,dice:{}}}}
 let DB;try{DB=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
 if(!DB||!Array.isArray(DB.roster)||!DB.entry)DB=freshDB();
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(DB))}catch(e){}}
+// 保存できたかを返す。失敗したらお知らせを出し、次に保存できたら消す。「閉じる」のあとは、登録・保存・削除(loud)のときだけ出し直す
+let savngOff=false;
+function save(loud){let ok=true;try{localStorage.setItem(SKEY,JSON.stringify(DB))}catch(e){ok=false}
+  if(ok||loud)savngOff=false;$('savng').hidden=ok||savngOff;return ok}
+$('savngx').onclick=()=>{savngOff=true;$('savng').hidden=true};
+const NGS='が、ブラウザに保存できませんでした';
 const byId=id=>DB.roster.find(r=>r.id===id);
 const entrants=()=>DB.entry.ids.map(byId).filter(Boolean);
 const lookFull=u=>({...DEFLOOK,...u.look});
@@ -869,7 +879,7 @@ async function copyOut(txt,msgEl){$('exp').value=txt;$('exp').hidden=false;
 $('expall').onclick=()=>copyOut(DB.roster.map(lineOf).join('\n'),$('xmsg'));
 $('bulkgo').onclick=()=>{let n=0;for(const l of $('bulk').value.split('\n')){if(!l.trim())continue;const p=parseLine(l);if(!p.name)continue;
   DB.roster.push({id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)});n++}
-  if(!n){$('bmsg').textContent='名前の入った行が見つかりませんでした';return}save();needSetup=true;$('bulk').value='';renderRoster();$('bmsg').textContent=n+'人を登録しました'};
+  if(!n){$('bmsg').textContent='名前の入った行が見つかりませんでした';return}const ok=save(true);needSetup=true;$('bulk').value='';renderRoster();$('bmsg').textContent=n+'人を登録しました'+(ok?'':NGS)};
 let fromEntry=false,edit=null,delArm=false,pick='hair',img=null;
 function openEd(u){
   edit=u?{id:u.id,name:u.name,style:u.style,look:lookFull(u)}:{id:null,name:'',style:'ランダム',look:{...DEFLOOK}};
@@ -898,7 +908,7 @@ $('imgc').addEventListener('pointerdown',e=>{if(!img||!edit)return;const c=$('im
 $('etxt').onclick=()=>{const p=parseLine($('e_txt').value);if(p.name)edit.name=p.name;if(p.style!=='ランダム')edit.style=p.style;Object.assign(edit.look,p.look);if(p.look.hair&&!p.look.tip)edit.look.tip=p.look.hair;fillEd();pvBuild();$('emsg').textContent='設定文を反映しました(まだ保存されていません)'};
 $('esave').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').textContent='名前を入れてください';$('e_name').focus();return}
   const u={id:edit.id||uid(),name,style:edit.style,look:{...edit.look}};const i=DB.roster.findIndex(r=>r.id===u.id);if(i>=0)DB.roster[i]=u;else DB.roster.push(u);
-  const isNew=!edit.id;save();needSetup=true;
+  const isNew=!edit.id;save(true);needSetup=true;
   if(fromEntry){fromEntry=false;if(isNew&&DB.entry.ids.length<18){DB.entry.ids.push(u.id);save()}show('entry');return}
   renderRoster()};
 $('ecancel').onclick=$('eback').onclick=()=>{if(fromEntry){fromEntry=false;show('entry')}else renderRoster()};
@@ -909,7 +919,7 @@ $('ecopy').onclick=()=>{const name=(edit.name||'').trim();if(!name){$('emsg').te
   const ng=()=>{$('emsg').textContent='自動でコピーできませんでした';$('ecmsg').textContent='このキャラの設定文を出力しました。自動でコピーできなかったので、下の欄の設定文を選んで、コピーしてください。'};
   try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}};
 $('edel').onclick=()=>{if(!delArm){delArm=true;$('edel').textContent='本当に削除する';return}
-  DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save();needSetup=true;renderRoster()};
+  DB.roster=DB.roster.filter(r=>r.id!==edit.id);DB.entry.ids=DB.entry.ids.filter(id=>id!==edit.id);delete DB.entry.dice[edit.id];save(true);needSetup=true;renderRoster()};
 // preview
 let pvR=null,pvS,pvC,pvM=null,pvPh=0;
 function pvInit(){if(pvR)return;pvR=new THREE.WebGLRenderer({canvas:$('pv'),antialias:true,alpha:true});pvR.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -962,8 +972,8 @@ $('ebulkgo').onclick=()=>{const lines=$('ebulk').value.split('\n').filter(l=>l.t
     if(!u){u={id:uid(),name:p.name,style:p.style,look:lookFromLine(p.look)};DB.roster.push(u);reg++}
     if(!DB.entry.ids.includes(u.id)){if(DB.entry.ids.length>=18){full.push(p.name);continue}DB.entry.ids.push(u.id);add++}
     if(p.val!=null&&p.val!==''){const n=dval(p.val);DB.entry.dice[u.id]=n===null?p.val:String(n);dv++;if(n===null)ng.push(`${p.name}(${p.val})`)}}
-  if(dv)DB.entry.diceOn=true;chg();renderEntry();$('ebulk').value='';
-  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')+(ng.length?`。値は1以上の整数で入れてください(直すまで空欄と同じ扱いです):${ng.join('、')}`:'')};
+  if(dv)DB.entry.diceOn=true;const ok=save(true);needSetup=true;renderEntry();$('ebulk').value='';
+  $('ebmsg').textContent=`${add}人を出走メンバーに入れました(うち新規登録${reg}人)`+(ok?'':NGS)+(dv?`。値を${dv}人分入れて、「値で着順を決める」をオンにしました`:'')+(full.length?`。満員のため入れられなかった子:${full.join('、')}`:'')+(ng.length?`。値は1以上の整数で入れてください(直すまで空欄と同じ扱いです):${ng.join('、')}`:'')};
 $('newrun').onclick=()=>{if(DB.entry.ids.length>=18){$('eth').textContent='出走メンバー(18/18・満員です)';return}show('roster');fromEntry=true;openEd(null);$('eh').textContent='新しく登録して出走させる'};
 $('aicopy').onclick=()=>{navigator.clipboard.writeText($('aiprompt').textContent).then(()=>{$('aimsg').textContent='コピーしました'},()=>{$('aimsg').textContent='自動でコピーできませんでした。上の文を選んでコピーしてください'})};
 function styBars(){const mx=1.12,mn=0.88,w=v=>Math.max(4,Math.min(100,(v-mn)/(mx-mn)*100)).toFixed(0);
@@ -979,7 +989,7 @@ $('pf').addEventListener('input',()=>{pmark();$('pmsg').textContent='まだ適�
 $('pdef').onclick=()=>{pform(DEF);$('pmsg').textContent='初期値を入れました。「適用」で確定します'};
 $('papply').onclick=()=>{const fix=[];for(const [,items] of PSPEC)for(const [k,l,,mn,mx] of items){const v=parseFloat($('p_'+k).value);PR[k]=isFinite(v)?Math.min(mx,Math.max(mn,v)):DEF[k];
     if(!isFinite(v))fix.push(`「${l}」は数字が無いので、初期値の${DEF[k]}にしました。`);else if(v>mx)fix.push(`「${l}」は上限の${mx}に直しました。`);else if(v<mn)fix.push(`「${l}」は下限の${mn}に直しました。`)}
-  try{localStorage.setItem('race3dp',JSON.stringify({...PR,v:2}))}catch(e){}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+'適用しました。次のレースから使われます';$('pmsg').scrollIntoView({block:'nearest'})};
+  let ok=true;try{localStorage.setItem('race3dp',JSON.stringify({...PR,v:2}))}catch(e){ok=false}pform(PR);needSetup=true;$('pmsg').textContent=fix.join('')+(ok?'適用しました。次のレースから使われます':'適用しました'+NGS+'。次のレースから使われますが、このページを閉じると元の数字に戻ります');$('pmsg').scrollIntoView({block:'nearest'})};
 
 // ---- boot ----
 // 俯瞰カメラの初期位置。縦長の画面では、コースの長い向きが画面の縦になるよう横から見下ろし、
